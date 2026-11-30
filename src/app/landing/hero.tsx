@@ -1,31 +1,31 @@
 import { Button } from '@ui-sdk/react/button'
 import Link from 'next/link'
-import { CONTAINER } from '../components/site-chrome'
-import { BriefPanel } from './brief-panel'
+import { CONTAINER, ROW } from '../components/site-chrome'
+import { Episode } from './episode'
 
 export function Hero() {
 	return (
-		<section
-			className={`${CONTAINER} grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-[1.35fr_1fr] lg:gap-16 lg:py-24`}
-		>
-			<div className="space-y-7">
-				<h1 className="text-display font-semibold text-balance">
-					What changed in your corner of tech since yesterday.
+		<section className={`${CONTAINER} pt-14 pb-16 sm:pt-20 sm:pb-24`}>
+			<div className={`${ROW} items-start`}>
+				<h1 className="text-display font-semibold lg:max-xl:text-[4rem]">
+					<span className="block">What changed</span>{' '}
+					<span className="block">since yesterday.</span>
 				</h1>
-				<p className="max-w-[34rem] text-lg leading-8 text-pretty text-muted">
-					A private podcast on tech and AI news every morning, tuned to your interests and your
-					stack. Weekdays bring the news, weekends a recap and a look ahead. Every segment cited.
-				</p>
-				<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+				<div className="space-y-6 lg:pt-2">
+					<p className="max-w-[32ch] text-xl leading-8 text-pretty">
+						A ten minute news podcast for developers, made every morning from the topics you pick.
+					</p>
 					<Button data-variant="solid" data-size="lg" render={<Link href="/start" />}>
 						Start for $25 a month
 					</Button>
-					<Link href="#episode" className="text-[0.9375rem] font-medium">
-						Read sample show notes
-					</Link>
+					<p className="text-sm text-muted">
+						Cancel any time. Refunds within 7 days of your first charge.
+					</p>
 				</div>
 			</div>
-			<BriefPanel />
+			<div className="mt-12 sm:mt-16">
+				<Episode />
+			</div>
 		</section>
 	)
 }
