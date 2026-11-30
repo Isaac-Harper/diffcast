@@ -51,7 +51,7 @@ export function Faq() {
 	return (
 		<section id="faq" className="border-t border-line">
 			<div className={`${CONTAINER} ${ROW} py-14 sm:py-20`}>
-				<h2 className="text-title font-semibold">Questions</h2>
+				<h2 className="self-start text-title font-semibold lg:sticky lg:top-8">Questions</h2>
 				<Accordion aria-label="Questions" className="-mt-3">
 					{QUESTIONS.map((item) => (
 						<AccordionItem key={item.id} value={item.id}>
