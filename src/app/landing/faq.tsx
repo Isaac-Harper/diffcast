@@ -36,7 +36,7 @@ const QUESTIONS: { id: string; question: string; answer: ReactNode }[] = [
 	},
 	{
 		id: 'agent',
-		question: 'Can my coding agent keep it current?',
+		question: 'Can my coding agent update it?',
 		answer: (
 			<>
 				Yes. Diffcast runs an MCP server. Once connected, your agent can save what you are working

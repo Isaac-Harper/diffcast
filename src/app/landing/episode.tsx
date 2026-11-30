@@ -104,7 +104,8 @@ export function Episode() {
 						{card.label} · two AI hosts<span className="max-sm:hidden"> · every segment cited</span>
 					</span>
 					<span>
-						{card.date}, {card.minutes} min
+						{card.date}
+						{card.audioSeconds === null && `, ${card.minutes} min`}
 					</span>
 				</p>
 				<h2 className="text-2xl font-semibold tracking-tight text-balance">{card.title}</h2>
