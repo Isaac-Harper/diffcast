@@ -7,12 +7,22 @@
 			"since": null,
 			"timezone": "America/Los_Angeles",
 			"minutes": 10,
-			"stack": [],
-			"focus": "A developer who follows the broad tech and AI news cycle. This is the public sample episode: generic interests, no personal details.",
+			"stack": [
+				{ "ecosystem": "npm", "name": "next" },
+				{ "ecosystem": "npm", "name": "postgres" }
+			],
+			"focus": "A web developer in the Bay Area. This is the public sample episode: generic interests, no personal details.",
 			"interests": [
-				{ "topic": "AI models and agents", "take": null, "note": null },
-				{ "topic": "Developer tools and web development", "take": null, "note": null },
-				{ "topic": "Security and privacy", "take": null, "note": null }
+				{
+					"topic": "AI models and coding agents",
+					"take": "Coding agents can already write most production code.",
+					"note": null
+				},
+				{ "topic": "Web development and TypeScript", "take": null, "note": null },
+				{ "topic": "Open source security", "take": null, "note": null },
+				{ "topic": "Golden State Warriors", "take": null, "note": null },
+				{ "topic": "Oakland city council", "take": null, "note": null },
+				{ "topic": "Global markets and the economy", "take": null, "note": null }
 			],
 			"recent": [],
 			"feedback": [],

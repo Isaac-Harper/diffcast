@@ -15,11 +15,33 @@ export const INTEREST_FIELDS = {
 export const DEFAULT_INTERESTS = [
 	'AI models and agents',
 	'Developer tools and web development',
-	'Startups and the tech industry',
 	'Security and privacy',
-	'Open source',
-	'Hardware and chips',
+	'Startups and the tech industry',
+	'Science and space',
+	'Business and markets',
+	'World news',
 ] as const
+
+function shortenTopic(topic: string): string {
+	if (topic.length <= MAX_TOPIC) return topic
+	const cut = topic.slice(0, MAX_TOPIC + 1)
+	const lastSpace = cut.lastIndexOf(' ')
+	return (lastSpace > 0 ? cut.slice(0, lastSpace) : cut.slice(0, MAX_TOPIC)).trim()
+}
+
+export function interestsFromText(text: string): string[] {
+	const topics: string[] = []
+	const seen = new Set<string>()
+	for (const item of text.split(/[\n,]/)) {
+		const topic = shortenTopic(item.replace(/^\s*[-*\u2022]\s*/, '').trim())
+		const key = topic.toLowerCase()
+		if (!topic || seen.has(key)) continue
+		seen.add(key)
+		topics.push(topic)
+		if (topics.length === MAX_INTERESTS) break
+	}
+	return topics.length ? topics : [...DEFAULT_INTERESTS]
+}
 
 export interface InterestRow {
 	topic: string

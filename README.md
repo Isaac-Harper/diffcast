@@ -18,7 +18,7 @@ Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format`, `pnpm build`.
 
 ## Billing setup
 
-`node scripts/stripe-setup.mjs --out <file>` creates or updates, idempotently, the Diffcast Standard product and its $25 monthly price (lookup key `diffcast_standard_monthly`), the billing portal configuration and the webhook endpoint at `https://diffcast.fm/api/stripe/webhook`. It uses `STRIPE_SECRET_KEY` and writes the ids (and a new endpoint's signing secret) to the file, never to the terminal.
+`node scripts/stripe-setup.mjs --out <file>` creates or updates, idempotently, the Diffcast product (its name and description are set on an existing product too) and its $25 monthly price (lookup key `diffcast_standard_monthly`), the billing portal configuration and the webhook endpoint at `https://diffcast.fm/api/stripe/webhook`. It uses `STRIPE_SECRET_KEY` and writes the ids (and a new endpoint's signing secret) to the file, never to the terminal.
 
 ## MCP server
 
