@@ -1,6 +1,5 @@
 import type { Dependency } from '@shared/contract'
 import { sql } from '../db'
-import { DEFAULT_INTERESTS } from '../interests'
 import type { SignupInput } from '../signup'
 
 export interface SignupRow {
@@ -60,7 +59,7 @@ export async function upsertPaidListener(input: {
 	name: string
 	email: string
 	timezone: string
-	focus: string
+	interests: string[]
 	stack: Dependency[]
 	days: number[]
 	customerId: string
@@ -68,10 +67,10 @@ export async function upsertPaidListener(input: {
 }): Promise<number> {
 	const rows = (await sql`
 		WITH upserted AS (
-			INSERT INTO listeners (name, email, timezone, stack, focus, days, stripe_customer_id,
+			INSERT INTO listeners (name, email, timezone, stack, days, stripe_customer_id,
 				stripe_subscription_id, subscription_status, current_period_end)
 			VALUES (${input.name}, ${input.email}, ${input.timezone}, ${JSON.stringify(input.stack)}::jsonb,
-				${input.focus}, ${input.days}::smallint[], ${input.customerId},
+				${input.days}::smallint[], ${input.customerId},
 				${input.subscription.subscriptionId}, ${input.subscription.status},
 				${input.subscription.periodEnd?.toISOString() ?? null}::timestamptz)
 			ON CONFLICT (stripe_customer_id) DO UPDATE SET
@@ -81,8 +80,8 @@ export async function upsertPaidListener(input: {
 			RETURNING id, (xmax = 0) AS inserted
 		), seeded AS (
 			INSERT INTO interests (listener_id, topic, sort)
-			SELECT upserted.id, defaults.topic, (defaults.sort - 1)::int
-			FROM upserted, unnest(${[...DEFAULT_INTERESTS]}::text[]) WITH ORDINALITY AS defaults (topic, sort)
+			SELECT upserted.id, seed.topic, (seed.sort - 1)::int
+			FROM upserted, unnest(${input.interests}::text[]) WITH ORDINALITY AS seed (topic, sort)
 			WHERE upserted.inserted
 		), linked AS (
 			UPDATE signups SET listener_id = upserted.id FROM upserted

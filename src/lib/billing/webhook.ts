@@ -3,6 +3,7 @@ import { currentMailer } from '../email/resend-mailer'
 import { subscriptionEndedEmail, welcomeEmail } from '../email/templates'
 import { feedUrl, hashFeedToken, listenerPageUrl, newFeedToken } from '../feed-tokens'
 import { SERVED_STATUSES } from '../served'
+import { interestsFromText } from '../interests'
 import { nameFromEmail } from '../signup'
 import { parseStack } from '../stack-parser'
 import {
@@ -63,7 +64,7 @@ async function completeCheckout(
 		name: nameFromEmail(signup.email),
 		email: signup.email,
 		timezone: signup.timezone,
-		focus: signup.interests_text,
+		interests: interestsFromText(signup.interests_text),
 		stack: stack.dependencies,
 		days: signup.days,
 		customerId,

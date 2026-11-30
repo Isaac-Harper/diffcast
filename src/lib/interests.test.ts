@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { INTEREST_FIELDS, MAX_INTERESTS, parseInterestRows } from './interests'
+import {
+	DEFAULT_INTERESTS,
+	INTEREST_FIELDS,
+	MAX_INTERESTS,
+	MAX_TOPIC,
+	interestsFromText,
+	parseInterestRows,
+} from './interests'
 
 type Row = { topic: string; take?: string; note?: string; active?: string }
 
@@ -59,5 +66,36 @@ describe('parseInterestRows', () => {
 		const many = Array.from({ length: MAX_INTERESTS + 1 }, (_, index) => ({ topic: `T${index}` }))
 		expect(parseInterestRows(form(many))).toEqual({ ok: false, error: 'Keep it to 40 interests.' })
 		expect(parseInterestRows(form(many.slice(0, MAX_INTERESTS))).ok).toBe(true)
+	})
+})
+
+describe('interestsFromText', () => {
+	it('splits on lines and commas, trims, strips list markers and drops case insensitive repeats', () => {
+		expect(
+			interestsFromText(
+				'  Rust, WebAssembly \n- Golden State Warriors\n\n* oakland city council, rust\n\u2022 Markets'
+			)
+		).toEqual(['Rust', 'WebAssembly', 'Golden State Warriors', 'oakland city council', 'Markets'])
+	})
+
+	it('uses the defaults only when nothing is left after trimming', () => {
+		expect(interestsFromText('')).toEqual([...DEFAULT_INTERESTS])
+		expect(interestsFromText(' \n , ,\n- ')).toEqual([...DEFAULT_INTERESTS])
+		expect(interestsFromText('World news')).toEqual(['World news'])
+	})
+
+	it('shortens a long item at a word boundary to the topic limit', () => {
+		const long = `${'word '.repeat(30)}end`
+		const [topic] = interestsFromText(long)
+		expect(topic?.length).toBeLessThanOrEqual(MAX_TOPIC)
+		expect(topic?.endsWith('word')).toBe(true)
+		expect(interestsFromText('x'.repeat(MAX_TOPIC + 20))).toEqual(['x'.repeat(MAX_TOPIC)])
+	})
+
+	it('keeps at most the interest limit', () => {
+		const items = Array.from({ length: MAX_INTERESTS + 5 }, (_, index) => `Topic ${index}`)
+		const topics = interestsFromText(items.join(', '))
+		expect(topics).toHaveLength(MAX_INTERESTS)
+		expect(topics.at(-1)).toBe(`Topic ${MAX_INTERESTS - 1}`)
 	})
 })

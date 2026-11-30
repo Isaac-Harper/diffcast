@@ -12,7 +12,7 @@ describe('--sample', () => {
 		expect(() => parseRunOptions(['--sample', '--listener', '1'])).toThrow('stands alone')
 	})
 
-	it('needs only the gateway key and runs a generic listener with no personal data', async () => {
+	it('needs only the gateway key and runs a generic listener across tech, sports, local and markets', async () => {
 		const options = parseRunOptions(['--sample', '--date', '2026-11-18'])
 		await expect(createServices(options, {})).rejects.toThrow('missing env: AI_GATEWAY_API_KEY')
 		const services = await createServices(options, { AI_GATEWAY_API_KEY: 'key' })
@@ -20,12 +20,19 @@ describe('--sample', () => {
 		expect(listener).toMatchObject({
 			listenerId: 999999,
 			date: '2026-11-18',
-			stack: [],
+			stack: [
+				{ ecosystem: 'npm', name: 'next' },
+				{ ecosystem: 'npm', name: 'postgres' },
+			],
 			workContext: [],
 			recent: [],
 			feedback: [],
 		})
-		expect(listener?.interests.every((interest) => !interest.take && !interest.note)).toBe(true)
+		expect(listener?.interests.map((interest) => interest.topic)).toEqual(
+			expect.arrayContaining(['Golden State Warriors', 'Oakland city council'])
+		)
+		expect(listener?.interests.filter((interest) => interest.take)).toHaveLength(1)
+		expect(listener?.interests.every((interest) => !interest.note)).toBe(true)
 	})
 
 	it('has a valid fixture', () => {

@@ -12,7 +12,11 @@ for (const file of ['.env.local', '.env']) {
 }
 
 const LOOKUP_KEY = 'diffcast_standard_monthly'
-const PRODUCT_NAME = 'Diffcast Standard'
+const PRODUCT = {
+	name: 'Diffcast',
+	description:
+		'A ten minute news podcast made every morning from whatever you follow. Every segment links its sources.',
+}
 const METADATA = { project: 'diffcast' }
 const SITE = process.env.DIFFCAST_SITE_URL || 'https://diffcast.fm'
 const WEBHOOK_URL = `${SITE}/api/stripe/webhook`
@@ -39,20 +43,17 @@ async function findOrCreatePrice() {
 	const found = existing.data[0]
 	if (found) {
 		const product = typeof found.product === 'string' ? found.product : found.product.id
+		await stripe.products.update(product, PRODUCT)
 		return { priceId: found.id, productId: product, created: false }
 	}
 	let product = null
 	for await (const candidate of stripe.products.list({ active: true, limit: 100 })) {
-		if (candidate.metadata.project === METADATA.project && candidate.name === PRODUCT_NAME) {
-			product = candidate
+		if (candidate.metadata.project === METADATA.project) {
+			product = await stripe.products.update(candidate.id, PRODUCT)
 			break
 		}
 	}
-	product ??= await stripe.products.create({
-		name: PRODUCT_NAME,
-		description: 'A private daily tech and AI news podcast, about ten minutes each morning.',
-		metadata: METADATA,
-	})
+	product ??= await stripe.products.create({ ...PRODUCT, metadata: METADATA })
 	const price = await stripe.prices.create({
 		product: product.id,
 		currency: 'usd',

@@ -98,6 +98,7 @@ vi.mock('@/lib/store/billing', () => ({
 	upsertPaidListener: async (input: {
 		signupId: number
 		email: string
+		interests: string[]
 		customerId: string
 		subscription: { subscriptionId: string; status: string; periodEnd: Date | null }
 	}) => {
@@ -111,7 +112,7 @@ vi.mock('@/lib/store/billing', () => ({
 				subscriptionId: input.subscription.subscriptionId,
 				status: input.subscription.status,
 				periodEnd: input.subscription.periodEnd,
-				interestsSeeded: 6,
+				interestsSeeded: input.interests.length,
 			}
 			state.listeners.push(listener)
 		}
