@@ -72,7 +72,7 @@ export function buildFeed(
 	<channel>
 		<title>${title}</title>
 		<link>${link}</link>
-		<description>Tech and AI news from the topics you picked, on the days you picked.</description>
+		<description>News from the topics you picked, on the days you picked.</description>
 		<language>en-us</language>
 		<itunes:author>Diffcast</itunes:author>
 		<itunes:image href="${image}"/>

@@ -22,7 +22,7 @@ const EXAMPLE: Card = {
 	label: 'Example notes',
 	date: 'Mon, Nov 16',
 	minutes: 10,
-	title: 'A new open model, a registry compromise and one change in your stack',
+	title: 'A new open model and a vote on bike lanes',
 	audioSeconds: null,
 	notes: [
 		{
@@ -37,12 +37,12 @@ const EXAMPLE: Card = {
 		},
 		{
 			kind: 'news',
-			heading: 'A compromised package on a public registry: who is exposed',
-			topic: 'Security',
+			heading: 'The council vote on downtown bike lanes, and what happens next',
+			topic: 'Local news',
 			change: null,
 			sources: [
-				{ title: 'The registry advisory', url: null },
-				{ title: 'The maintainer’s incident report', url: null },
+				{ title: 'Council meeting minutes', url: null },
+				{ title: 'The local paper’s report', url: null },
 			],
 		},
 		{

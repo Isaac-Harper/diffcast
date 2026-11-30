@@ -1,6 +1,6 @@
 # Diffcast
 
-Paid daily two host tech and AI news podcast for developers, personalized by each listener's interests (topics with an optional take and note) with their stack as one extra signal, plus a planned remote MCP server for agent context sync. Tagline in use (2026-11-30): "What changed since yesterday." Spun out of the podcast feature in `~/Development/cvzx`. Name Diffcast, chosen 2026-11-16; domain diffcast.fm (bought at Porkbun 2026-11-16; diffcast.dev is taken).
+Paid daily two host news podcast for developers, personalized by each listener's interests (topics with an optional take and note; any topic they follow, tech or not: sports, local news, markets, science; decided 2026-11-30, the public copy no longer says tech and AI only) with their stack as one extra signal, plus a planned remote MCP server for agent context sync. Tagline in use (2026-11-30): "What changed since yesterday." Spun out of the podcast feature in `~/Development/cvzx`. Name Diffcast, chosen 2026-11-16; domain diffcast.fm (bought at Porkbun 2026-11-16; diffcast.dev is taken).
 
 ## Status
 

@@ -13,7 +13,8 @@ export function Hero() {
 				</h1>
 				<div className="space-y-6 lg:pt-2">
 					<p className="max-w-[32ch] text-xl leading-8 text-pretty">
-						A ten minute news podcast for developers, made every morning from the topics you pick.
+						A ten minute news podcast for developers, made every morning from whatever you follow,
+						tech or not.
 					</p>
 					<div className="space-y-4">
 						<Button data-variant="solid" data-size="lg" render={<Link href="/start" />}>
