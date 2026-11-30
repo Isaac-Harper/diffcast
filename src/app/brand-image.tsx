@@ -19,8 +19,8 @@ export function BrandMark({ size }: { size: number }) {
 				background: INK,
 			}}
 		>
-			<div style={{ width: '66%', height: bar, borderRadius: bar, background: REMOVED }} />
-			<div style={{ width: '100%', height: bar, borderRadius: bar, background: ADDED }} />
+			<div style={{ width: '62%', height: bar, borderRadius: bar * 0.2, background: REMOVED }} />
+			<div style={{ width: '100%', height: bar, borderRadius: bar * 0.2, background: ADDED }} />
 		</div>
 	)
 }
@@ -41,17 +41,17 @@ export function ShareCard() {
 		>
 			<div style={{ display: 'flex', alignItems: 'center', gap: 20, fontSize: 36 }}>
 				<div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: 44 }}>
-					<div style={{ width: 30, height: 9, borderRadius: 9, background: REMOVED }} />
-					<div style={{ width: 44, height: 9, borderRadius: 9, background: ADDED }} />
+					<div style={{ width: 27, height: 9, borderRadius: 2, background: REMOVED }} />
+					<div style={{ width: 44, height: 9, borderRadius: 2, background: ADDED }} />
 				</div>
 				diffcast
 			</div>
 			<div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
-				<div style={{ fontSize: 80, lineHeight: 1.04, letterSpacing: -3, maxWidth: 1000 }}>
-					What changed in your corner of tech since yesterday.
+				<div style={{ fontSize: 112, lineHeight: 1, letterSpacing: -5, maxWidth: 1000 }}>
+					What changed since yesterday.
 				</div>
 				<div style={{ fontSize: 32, color: '#a0a7ac' }}>
-					A private daily tech and AI news podcast. Every segment cited.
+					A ten minute daily news podcast for developers.
 				</div>
 			</div>
 		</div>
