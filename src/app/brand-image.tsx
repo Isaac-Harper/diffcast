@@ -37,9 +37,19 @@ export function ShareCard() {
 				padding: 80,
 				background: INK,
 				color: PAPER,
+				fontFamily: 'Geist',
 			}}
 		>
-			<div style={{ display: 'flex', alignItems: 'center', gap: 20, fontSize: 36 }}>
+			<div
+				style={{
+					display: 'flex',
+					alignItems: 'center',
+					gap: 22,
+					fontFamily: 'Geist Mono',
+					fontSize: 38,
+					letterSpacing: -1,
+				}}
+			>
 				<div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: 44 }}>
 					<div style={{ width: 27, height: 9, borderRadius: 2, background: REMOVED }} />
 					<div style={{ width: 44, height: 9, borderRadius: 2, background: ADDED }} />
@@ -47,11 +57,20 @@ export function ShareCard() {
 				diffcast
 			</div>
 			<div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
-				<div style={{ fontSize: 112, lineHeight: 1, letterSpacing: -5, maxWidth: 1000 }}>
-					What changed since yesterday.
+				<div
+					style={{
+						display: 'flex',
+						flexDirection: 'column',
+						fontSize: 128,
+						lineHeight: 0.98,
+						letterSpacing: -5.76,
+					}}
+				>
+					<span>What changed</span>
+					<span>since yesterday.</span>
 				</div>
 				<div style={{ fontSize: 32, color: '#a0a7ac' }}>
-					A ten minute daily news podcast for developers.
+					A ten minute news podcast for developers, every morning.
 				</div>
 			</div>
 		</div>

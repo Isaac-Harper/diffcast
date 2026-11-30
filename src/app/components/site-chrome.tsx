@@ -4,7 +4,7 @@ import { Wordmark } from './wordmark'
 
 export const CONTAINER = 'mx-auto w-full max-w-6xl px-5 sm:px-8'
 
-export const ROW = 'grid gap-x-16 gap-y-10 lg:grid-cols-[1fr_1.2fr]'
+export const ROW = 'grid gap-x-16 gap-y-10 lg:grid-cols-[1.35fr_1fr]'
 
 export function SiteHeader() {
 	return (
