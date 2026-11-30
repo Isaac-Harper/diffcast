@@ -53,8 +53,8 @@ async function WelcomeView({
 	return (
 		<div className="mt-8 space-y-6">
 			<p className="text-lg leading-8 text-pretty text-muted">
-				Your subscription is active. Your first episode lands early on the next morning you picked.
-				Add your private feed to a podcast app now.
+				Your first episode arrives early on the next morning you picked. Add your feed to a podcast
+				app now.
 			</p>
 			<WelcomeLinks sessionId={sessionId} />
 		</div>

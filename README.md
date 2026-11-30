@@ -1,6 +1,6 @@
 # Diffcast
 
-A paid daily two host podcast on tech and AI news for developers, tuned to each listener's interests and stack, every segment cited. $25 a month through Stripe.
+A paid daily two host news podcast for developers, made from whatever each listener follows, every segment cited. $25 a month through Stripe.
 
 Product proposal: [docs/proposal.md](docs/proposal.md). Agent onboarding and architecture: [AGENTS.md](AGENTS.md).
 
