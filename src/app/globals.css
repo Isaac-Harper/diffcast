@@ -33,7 +33,7 @@
 	--ui-ring-border: var(--fg);
 	--ui-overlay: light-dark(rgb(17 20 21 / 0.45), rgb(0 0 0 / 0.65));
 	--ui-radius: 6px;
-	--ui-font-size: 0.9375rem;
+	--ui-font-size: 1rem;
 	--ui-font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 	--ui-font-mono: var(--font-geist-mono), ui-monospace, 'SF Mono', Menlo, monospace;
 }
@@ -56,7 +56,7 @@
 	--font-mono: var(--ui-font-mono);
 	--radius-control: 6px;
 	--radius-card: 10px;
-	--text-display: clamp(2.75rem, 1.4rem + 5.6vw, 4.75rem);
+	--text-display: clamp(2.25rem, 12vw, 4.75rem);
 	--text-display--line-height: 0.98;
 	--text-display--letter-spacing: -0.045em;
 	--text-title: clamp(1.75rem, 1.4rem + 1.4vw, 2.375rem);
@@ -69,7 +69,6 @@
 		-webkit-text-size-adjust: 100%;
 		text-rendering: optimizeLegibility;
 		scroll-behavior: smooth;
-		scroll-padding-top: 5rem;
 	}
 
 	body {
@@ -162,12 +161,12 @@
 
 	[data-slot='field-description'] {
 		color: var(--fg-muted);
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 	}
 
 	[data-slot='field-error'] {
 		color: var(--del);
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 	}
 
 	:is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
@@ -175,12 +174,6 @@
 
 		&::placeholder {
 			color: var(--fg-muted);
-		}
-	}
-
-	@media (pointer: coarse) {
-		:is([data-slot='input'], [data-slot='textarea'], [data-slot='password-input-control']) {
-			font-size: 1rem;
 		}
 	}
 
@@ -234,7 +227,7 @@
 
 	[data-slot='accordion-trigger'] {
 		padding-block: 1.125rem;
-		font-size: 1.0625rem;
+		font-size: 1.125rem;
 		font-weight: 500;
 		text-align: start;
 	}
@@ -254,6 +247,10 @@
 		border-radius: var(--radius-card);
 		background: var(--surface);
 		padding: 1.25rem;
+
+		@media (width >= 40rem) {
+			padding: 1.75rem;
+		}
 	}
 
 	.data-table {

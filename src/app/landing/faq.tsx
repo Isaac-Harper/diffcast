@@ -40,7 +40,7 @@ const QUESTIONS: { id: string; question: string; answer: ReactNode }[] = [
 		answer: (
 			<>
 				Yes. Diffcast runs an MCP server. Once connected, your agent can save what you are working
-				on and change your topics and days. Project names are never spoken.{' '}
+				on and change your interests and days. Project names are never spoken.{' '}
 				<Link href="/agents">Setup steps</Link>
 			</>
 		),
@@ -51,8 +51,10 @@ export function Faq() {
 	return (
 		<section id="faq" className="border-t border-line">
 			<div className={`${CONTAINER} ${ROW} py-14 sm:py-20`}>
-				<h2 className="self-start text-title font-semibold lg:sticky lg:top-8">Questions</h2>
-				<Accordion aria-label="Questions" className="-mt-3">
+				<h2 className="self-start text-2xl font-semibold tracking-tight lg:sticky lg:top-8">
+					Questions
+				</h2>
+				<Accordion hiddenUntilFound className="-mt-3">
 					{QUESTIONS.map((item) => (
 						<AccordionItem key={item.id} value={item.id}>
 							<AccordionHeader>

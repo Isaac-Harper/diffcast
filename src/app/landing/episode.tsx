@@ -1,4 +1,5 @@
 import { loadSample, SAMPLE_AUDIO_PATH } from '@/lib/sample'
+import { COLUMNS } from '../components/site-chrome'
 import { SamplePlayer } from './sample-player'
 
 type Note = {
@@ -27,7 +28,7 @@ const EXAMPLE: Card = {
 	notes: [
 		{
 			kind: 'news',
-			heading: 'A new open weights model, and what its benchmarks leave out',
+			heading: 'A new open weights model and what its benchmarks miss',
 			topic: 'AI models and agents',
 			change: null,
 			sources: [
@@ -37,7 +38,7 @@ const EXAMPLE: Card = {
 		},
 		{
 			kind: 'news',
-			heading: 'The council vote on downtown bike lanes, and what happens next',
+			heading: 'What the council vote on downtown bike lanes changes',
 			topic: 'Local news',
 			change: null,
 			sources: [
@@ -54,17 +55,17 @@ const EXAMPLE: Card = {
 		},
 		{
 			kind: 'challenge',
-			heading: 'The strongest case that coding agents already pay for themselves',
+			heading: 'The strongest case that coding agents pay for themselves',
 			topic: 'your take: agents are overhyped',
 			change: null,
 			sources: [{ title: 'Two published engineering write ups', url: null }],
 		},
 		{
 			kind: 'watch',
-			heading: 'Due this week: a TypeScript release candidate',
-			topic: 'Developer tools',
+			heading: 'Due this week: the Fed rate decision',
+			topic: 'Markets',
 			change: null,
-			sources: [{ title: 'Iteration plan, github.com/microsoft/TypeScript', url: null }],
+			sources: [{ title: 'FOMC meeting calendar, federalreserve.gov', url: null }],
 		},
 	],
 }
@@ -99,7 +100,9 @@ export function Episode() {
 		<article aria-label={card.label} className="rounded-card border border-line bg-surface">
 			<header className="space-y-3 p-5 sm:p-7">
 				<p className="flex flex-wrap justify-between gap-x-4 font-mono text-xs text-muted">
-					<span>{card.label}</span>
+					<span>
+						{card.label} · two AI hosts<span className="max-sm:hidden"> · every segment cited</span>
+					</span>
 					<span>
 						{card.date}, {card.minutes} min
 					</span>
@@ -113,44 +116,45 @@ export function Episode() {
 			</header>
 			<ol>
 				{card.notes.map((note) => (
-					<li
-						key={note.heading}
-						className="grid gap-x-8 gap-y-1 border-t border-line px-5 py-4 sm:px-7 lg:grid-cols-[5.5rem_1.35fr_1fr]"
-					>
-						<span className="font-mono text-xs leading-6 text-muted">{note.kind}</span>
-						<div className="space-y-1.5">
-							<p className="leading-6 font-medium text-pretty">{note.heading}</p>
-							{note.topic && <p className="font-mono text-xs text-muted">{note.topic}</p>}
-							{note.change && (
-								<p className="inline-flex flex-col overflow-hidden rounded-control font-mono text-xs leading-6">
-									<del className="flex gap-2 bg-del-soft px-2 text-del no-underline">
-										<span aria-hidden="true">-</span>
-										{note.change.name} {note.change.from}
-									</del>
-									<ins className="flex gap-2 bg-add-soft px-2 text-add no-underline">
-										<span aria-hidden="true">+</span>
-										{note.change.name} {note.change.to}
-									</ins>
-								</p>
-							)}
+					<li key={note.heading} className={`${COLUMNS} border-t border-line py-4`}>
+						<div className="grid gap-x-6 gap-y-1 px-5 sm:px-7 lg:grid-cols-[5rem_1fr] lg:pr-0">
+							<span className="font-mono text-xs leading-6 text-muted">{note.kind}</span>
+							<div className="space-y-1.5">
+								<p className="leading-6 font-medium text-pretty">{note.heading}</p>
+								{note.topic && <p className="font-mono text-xs text-muted">{note.topic}</p>}
+								{note.change && (
+									<p className="inline-flex flex-col overflow-hidden rounded-control font-mono text-xs leading-6">
+										<del className="flex gap-2 bg-del-soft px-2 text-del no-underline">
+											<span aria-hidden="true">-</span>
+											{note.change.name} {note.change.from}
+										</del>
+										<ins className="flex gap-2 bg-add-soft px-2 text-add no-underline">
+											<span aria-hidden="true">+</span>
+											{note.change.name} {note.change.to}
+										</ins>
+									</p>
+								)}
+							</div>
 						</div>
-						<ul className="text-sm leading-6 text-muted">
-							{note.sources.map((source) => (
-								<li key={source.title}>
-									{source.url ? (
-										<a
-											href={source.url}
-											rel="noreferrer"
-											className="text-muted no-underline hover:text-fg hover:underline"
-										>
-											{source.title}
-										</a>
-									) : (
-										source.title
-									)}
-								</li>
-							))}
-						</ul>
+						<div className="px-5 sm:px-7 lg:pl-0">
+							<ul className="mt-2 border-t border-line pt-2 text-sm leading-6 text-muted lg:mt-0 lg:border-0 lg:pt-0">
+								{note.sources.map((source) => (
+									<li key={source.title}>
+										{source.url ? (
+											<a
+												href={source.url}
+												rel="noreferrer"
+												className="text-muted underline underline-offset-4 hover:text-fg"
+											>
+												{source.title}
+											</a>
+										) : (
+											source.title
+										)}
+									</li>
+								))}
+							</ul>
+						</div>
 					</li>
 				))}
 			</ol>

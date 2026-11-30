@@ -1,6 +1,9 @@
+import type { Metadata } from 'next'
 import { SiteFooter, SiteHeader } from './components/site-chrome'
 import { Faq } from './landing/faq'
 import { Hero } from './landing/hero'
+
+export const metadata: Metadata = { alternates: { canonical: '/' } }
 
 export default function Home() {
 	return (
