@@ -537,7 +537,7 @@ describe('feed and audio', () => {
 		expect(response.status).toBe(200)
 		expect(response.headers.get('cache-control')).toBe('private, max-age=300')
 		const xml = await response.text()
-		expect(xml).toContain('<title>Diffcast for Ana</title>')
+		expect(xml).toContain('<title>Diffcast</title>')
 		expect(xml).toContain(`/api/audio/${FEED_ONE}/101.mp3`)
 		expect(xml).not.toContain('202.mp3')
 		expect(xml).not.toContain('blob.vercel-storage.com')

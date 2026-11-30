@@ -5,6 +5,9 @@ import { zonedInstant } from './time'
 export const FEED_EPISODES = 30
 export const PUBLISH_HOUR = 6
 
+const CHANNEL_DESCRIPTION =
+	'What changed since yesterday. A ten minute news podcast made every morning from whatever you follow. Every segment links its sources.'
+
 export function xmlEscape(value: string): string {
 	return value
 		.replace(/&/g, '&amp;')
@@ -31,6 +34,19 @@ export function episodeDescription(episode: FeedEpisode): string {
 	return parts.join('\n\n')
 }
 
+export function episodeNotes(episode: FeedEpisode): string {
+	const parts = [`<p>${xmlEscape(episode.summary)}</p>`]
+	for (const segment of episode.segments) {
+		parts.push(`<p><strong>${xmlEscape(segment.heading)}</strong></p>`)
+		if (segment.sources.length === 0) continue
+		const links = segment.sources.map(
+			(source) => `<li><a href="${xmlEscape(source.url)}">${xmlEscape(source.title)}</a></li>`
+		)
+		parts.push(`<ul>${links.join('')}</ul>`)
+	}
+	return parts.join('')
+}
+
 export function durationTag(seconds: number): string {
 	const whole = Math.round(seconds)
 	const hours = Math.floor(whole / 3600)
@@ -48,6 +64,7 @@ function feedItem(origin: string, token: string, timeZone: string, episode: Feed
 			<guid isPermaLink="false">diffcast-${episode.id}-${version}</guid>
 			<pubDate>${pubDate(episode.published_on, timeZone)}</pubDate>
 			<description>${xmlEscape(episodeDescription(episode))}</description>
+			<content:encoded>${xmlEscape(episodeNotes(episode))}</content:encoded>
 			<enclosure url="${xmlEscape(enclosure)}" length="${episode.audio_bytes}" type="audio/mpeg"/>
 			<itunes:duration>${durationTag(episode.duration_seconds)}</itunes:duration>
 			<itunes:explicit>false</itunes:explicit>
@@ -57,10 +74,10 @@ function feedItem(origin: string, token: string, timeZone: string, episode: Feed
 export function buildFeed(
 	origin: string,
 	token: string,
-	listener: { name: string; timezone: string },
+	listener: { timezone: string },
 	episodes: FeedEpisode[]
 ): string {
-	const title = xmlEscape(`Diffcast for ${listener.name}`)
+	const title = 'Diffcast'
 	const image = xmlEscape(`${origin}/cover.png`)
 	const link = xmlEscape(`${origin}/`)
 	const items = episodes
@@ -68,13 +85,16 @@ export function buildFeed(
 		.map((episode) => feedItem(origin, token, listener.timezone, episode))
 		.join('')
 	return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
 	<channel>
 		<title>${title}</title>
 		<link>${link}</link>
-		<description>News from the topics you picked, on the days you picked.</description>
+		<description>${CHANNEL_DESCRIPTION}</description>
 		<language>en-us</language>
 		<itunes:author>Diffcast</itunes:author>
+		<itunes:subtitle>What changed since yesterday.</itunes:subtitle>
+		<itunes:summary>${CHANNEL_DESCRIPTION}</itunes:summary>
+		<itunes:category text="News"/>
 		<itunes:image href="${image}"/>
 		<image>
 			<url>${image}</url>

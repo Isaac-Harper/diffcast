@@ -54,7 +54,7 @@ export function DaysForm({
 			<HiddenFields fields={hidden} />
 			<DaysField
 				defaultDays={days}
-				description="Weekdays are the daily news. Saturday recaps the week and Sunday is a short look at the week ahead. After a day off, the next episode covers everything since your last one."
+				description="Weekdays are the daily news. Saturday recaps the week, Sunday looks ahead."
 			/>
 			<div className="flex flex-wrap items-center gap-3">
 				<SubmitButton variant="solid">Save days</SubmitButton>

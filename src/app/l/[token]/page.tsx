@@ -5,7 +5,7 @@ import { Suspense } from 'react'
 import { CopyButton } from '@/app/components/copy-button'
 import { DaysForm, InterestsForm } from '@/app/components/listener-settings'
 import { SegmentList } from '@/app/components/segment-list'
-import { Wordmark } from '@/app/components/wordmark'
+import { SiteFooter, SiteHeader } from '@/app/components/site-chrome'
 import { feedAccess } from '@/lib/feed-access'
 import { episodeAudioUrl, feedUrl } from '@/lib/feed-tokens'
 import { FEED_EPISODES } from '@/lib/feed'
@@ -20,7 +20,7 @@ import { saveMyDays, saveMyInterests } from './actions'
 import { FeedbackForm, SignInLinkForm } from './forms'
 
 export const metadata: Metadata = {
-	title: 'Your Diffcast',
+	title: 'Your episodes',
 	robots: { index: false, follow: false },
 	referrer: 'no-referrer',
 }
@@ -44,21 +44,20 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 	return (
 		<>
 			<header className="space-y-1">
-				<Wordmark className="text-sm" />
-				<h1 className="text-title font-semibold text-balance">Diffcast for {listener.name}</h1>
+				<h1 className="text-title font-semibold text-balance">Your episodes</h1>
 				<SignInLinkForm token={token} />
 			</header>
 
 			<section className="card space-y-3" aria-labelledby="interests-heading">
-				<h2 id="interests-heading" className="font-medium">
-					What your episodes cover
+				<h2 id="interests-heading" className="text-lg font-semibold">
+					Interests
 				</h2>
 				<InterestsForm action={saveMyInterests} hidden={{ token }} interests={interests} />
 			</section>
 
 			<section className="card space-y-3" aria-labelledby="days-heading">
-				<h2 id="days-heading" className="font-medium">
-					When episodes arrive
+				<h2 id="days-heading" className="text-lg font-semibold">
+					Days
 				</h2>
 				<DaysForm action={saveMyDays} hidden={{ token }} days={listener.days} />
 			</section>
@@ -73,14 +72,14 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 				</div>
 				<p className="text-pretty text-muted">
 					Apple Podcasts: Library, the ••• menu, Follow a Show by URL, then paste. Overcast: the +
-					button, Add URL, then paste. Keep this link private; it is your key.
+					button, Add URL, then paste. Keep this link private.
 				</p>
 			</section>
 
 			<section className="space-y-6" aria-label="Episodes">
 				{episodes.length === 0 && (
 					<p className="text-muted">
-						No episodes yet. The first one lands on the next morning you picked.
+						No episodes yet. The first arrives on the next morning you picked.
 					</p>
 				)}
 				{episodes.map((episode) => {
@@ -121,10 +120,14 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 
 export default function ListenerPage({ params }: PageProps<'/l/[token]'>) {
 	return (
-		<main className="mx-auto w-full max-w-2xl space-y-6 px-4 py-10">
-			<Suspense fallback={<p className="text-muted">Loading…</p>}>
-				<ListenerView params={params} />
-			</Suspense>
-		</main>
+		<>
+			<SiteHeader />
+			<main className="mx-auto w-full max-w-2xl space-y-6 px-5 py-10 sm:px-8">
+				<Suspense fallback={<p className="text-muted">Loading…</p>}>
+					<ListenerView params={params} />
+				</Suspense>
+			</main>
+			<SiteFooter />
+		</>
 	)
 }

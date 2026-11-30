@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { CONTACT_EMAIL } from '@/lib/site'
 import { SiteFooter, SiteHeader } from '../components/site-chrome'
 
@@ -27,7 +26,7 @@ const SECTIONS = [
 	{
 		heading: 'What goes into an episode',
 		paragraphs: [
-			'Episodes are scripted from public sources only: reporting, announcements, release notes, changelogs and security advisories.',
+			'Episodes are scripted from public sources only, such as news reporting, official announcements and release notes.',
 			'Your interests and takes shape which stories are chosen and how they are argued. A take may be referred to in your own episode, which only you receive.',
 			'Your private project names and client names are never spoken in an episode and never written into its title or show notes. That includes the project names and summaries your agent sends as work context: the writing service sees them only as "private project 1" and similar, and a script that names one fails a check and is rewritten.',
 			'We never ask for source code.',
@@ -69,7 +68,7 @@ export default function PrivacyPage() {
 		<>
 			<SiteHeader />
 			<main className="mx-auto w-full max-w-2xl px-5 py-14 sm:px-8 sm:py-20">
-				<p className="font-mono text-sm text-muted">Last updated November 16, 2026</p>
+				<p className="font-mono text-sm text-muted">Last updated November 30, 2026</p>
 				<h1 className="mt-3 text-title font-semibold text-balance">Privacy</h1>
 				<p className="mt-5 text-lg leading-8 text-pretty text-muted">
 					The short version: we keep your email, your interests, the stack you give us and your
@@ -86,11 +85,6 @@ export default function PrivacyPage() {
 						</div>
 					</section>
 				))}
-				<p className="mt-14 border-t border-line pt-6">
-					<Link href="/" className="font-medium">
-						Back to Diffcast
-					</Link>
-				</p>
 			</main>
 			<SiteFooter />
 		</>
