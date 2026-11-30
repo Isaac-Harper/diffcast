@@ -69,7 +69,7 @@ export function ShareCard() {
 					<span>What changed</span>
 					<span>since yesterday.</span>
 				</div>
-				<div style={{ fontSize: 32, color: '#a0a7ac' }}>
+				<div style={{ fontSize: 32, letterSpacing: -0.5, color: '#a0a7ac' }}>
 					A ten minute news podcast for developers, every morning.
 				</div>
 			</div>

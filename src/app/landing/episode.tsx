@@ -106,7 +106,7 @@ export function Episode() {
 				</p>
 				<h2 className="text-2xl font-semibold tracking-tight text-balance">{card.title}</h2>
 				{card.audioSeconds !== null && (
-					<div className="max-w-xl pt-2">
+					<div className="pt-2">
 						<SamplePlayer src={SAMPLE_AUDIO_PATH} durationSeconds={card.audioSeconds} />
 					</div>
 				)}
@@ -138,7 +138,11 @@ export function Episode() {
 							{note.sources.map((source) => (
 								<li key={source.title}>
 									{source.url ? (
-										<a href={source.url} rel="noreferrer" className="underline-offset-4">
+										<a
+											href={source.url}
+											rel="noreferrer"
+											className="text-muted no-underline hover:text-fg hover:underline"
+										>
 											{source.title}
 										</a>
 									) : (

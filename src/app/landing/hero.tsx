@@ -15,12 +15,14 @@ export function Hero() {
 					<p className="max-w-[32ch] text-xl leading-8 text-pretty">
 						A ten minute news podcast for developers, made every morning from the topics you pick.
 					</p>
-					<Button data-variant="solid" data-size="lg" render={<Link href="/start" />}>
-						Start for $25 a month
-					</Button>
-					<p className="text-sm text-muted">
-						Cancel any time. Refunds within 7 days of your first charge.
-					</p>
+					<div className="space-y-4">
+						<Button data-variant="solid" data-size="lg" render={<Link href="/start" />}>
+							Start for $25 a month
+						</Button>
+						<p className="text-sm text-balance text-muted">
+							Cancel any time. Refunds within 7 days of your first charge.
+						</p>
+					</div>
 				</div>
 			</div>
 			<div className="mt-12 sm:mt-16">
