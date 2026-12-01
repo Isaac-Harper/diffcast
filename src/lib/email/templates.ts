@@ -19,7 +19,11 @@ function link(label: string, url: string): Block {
 	return { kind: 'link', label, url }
 }
 
-const FOOTER = `Diffcast, ${SITE_URL.replace('https://', '')}. Reply to this email to reach a person.`
+const FOOTER = `Diffcast. What changed since yesterday. ${SITE_URL.replace('https://', '')}`
+
+const BAR = 'height:3px;font-size:0;line-height:0;border-radius:1px'
+
+const MARK = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;border-collapse:collapse"><tr><td style="width:16px;padding:0 10px 0 0;vertical-align:middle"><table role="presentation" width="16" cellpadding="0" cellspacing="0" style="width:16px;border-collapse:collapse"><tr><td style="width:62%;background:#b0271f;${BAR}">&nbsp;</td><td style="width:38%;${BAR}">&nbsp;</td></tr><tr><td colspan="2" style="height:3px;font-size:0;line-height:0">&nbsp;</td></tr><tr><td colspan="2" style="background:#136c39;${BAR}">&nbsp;</td></tr></table></td><td style="vertical-align:middle;font-family:ui-monospace,Menlo,monospace;font-size:16px;font-weight:600;letter-spacing:-0.03em;color:#111415">diffcast</td></tr></table>`
 
 function renderText(blocks: Block[]): string {
 	const body = blocks
@@ -33,10 +37,10 @@ function renderHtml(heading: string, blocks: Block[]): string {
 		.map((block) =>
 			block.kind === 'paragraph'
 				? `<p style="margin:0 0 16px;line-height:1.6">${escapeHtml(block.text)}</p>`
-				: `<p style="margin:0 0 4px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#5f6368">${escapeHtml(block.label)}</p><p style="margin:0 0 16px;font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all"><a href="${escapeHtml(block.url)}" style="color:#111">${escapeHtml(block.url)}</a></p>`
+				: `<p style="margin:0 0 4px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#565d62">${escapeHtml(block.label)}</p><p style="margin:0 0 16px;font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all"><a href="${escapeHtml(block.url)}" style="color:#111415">${escapeHtml(block.url)}</a></p>`
 		)
 		.join('')
-	return `<!doctype html><html><body style="margin:0;background:#f6f6f4;color:#111;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px"><div style="max-width:560px;margin:0 auto;padding:32px 20px"><p style="margin:0 0 24px;font-family:ui-monospace,Menlo,monospace;font-weight:600"><span style="color:#b42318">-</span><span style="color:#067647">+</span> diffcast</p><div style="background:#fff;border:1px solid #e4e4e0;border-radius:10px;padding:24px"><h1 style="margin:0 0 16px;font-size:20px">${escapeHtml(heading)}</h1>${body}</div><p style="margin:24px 0 0;font-size:12px;color:#5f6368">${escapeHtml(FOOTER)}</p></div></body></html>`
+	return `<!doctype html><html><body style="margin:0;background:#f8f9f9;color:#111415;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px"><div style="max-width:560px;margin:0 auto;padding:32px 20px">${MARK}<div style="background:#fff;border:1px solid #e1e4e5;border-radius:10px;padding:24px"><h1 style="margin:0 0 16px;font-size:20px">${escapeHtml(heading)}</h1>${body}</div><p style="margin:24px 0 0;font-size:12px;color:#565d62">${escapeHtml(FOOTER)}</p></div></body></html>`
 }
 
 function message(to: string, subject: string, heading: string, blocks: Block[]): EmailMessage {
@@ -50,17 +54,14 @@ export function welcomeEmail(input: {
 	firstEpisode: string
 }): EmailMessage {
 	return message(input.to, 'Your Diffcast feed is ready', 'Welcome to Diffcast', [
-		paragraph(`Your subscription is active. Your first episode: ${input.firstEpisode}.`),
-		link('Your private feed URL', input.feedUrl),
+		link('Your feed URL', input.feedUrl),
 		paragraph(
-			'Apple Podcasts: open Library, tap the ••• menu, choose Follow a Show by URL and paste the feed URL. Overcast: tap +, choose Add URL and paste it. Any app that follows a show by URL works.'
+			'Paste it into Apple Podcasts (Library, the ••• menu, Follow a Show by URL), Overcast (+, Add URL) or Pocket Casts (Search, then paste).'
 		),
-		link('Your listener page (episodes, feedback, topics)', input.pageUrl),
+		paragraph(`First episode: ${input.firstEpisode}.`),
+		link('Your episodes', input.pageUrl),
 		paragraph(
-			'Your episodes follow your topics. Change them, or add a take you want tested, on your listener page any time before the episode is made.'
-		),
-		paragraph(
-			'Keep both links private: anyone with them can hear your episodes. To change your interests, stack, days or billing later, sign in with this email address:'
+			'Keep both links private. To change interests, days or billing, sign in with this address:'
 		),
 		link('Sign in', `${SITE_URL}/signin`),
 	])
@@ -76,11 +77,9 @@ export function signInEmail(input: { to: string; url: string }): EmailMessage {
 
 export function subscriptionEndedEmail(input: { to: string }): EmailMessage {
 	return message(input.to, 'Your Diffcast subscription has ended', 'Your subscription has ended', [
-		paragraph(
-			'Your Diffcast subscription is no longer active, so new episodes have stopped. Your interests, stack and past episodes are kept.'
-		),
+		paragraph('New episodes have stopped. Your interests and past episodes are kept.'),
 		paragraph('To come back, start a new subscription:'),
 		link('Start again', `${SITE_URL}/start`),
-		paragraph('If this is a mistake, reply to this email and a person will sort it out.'),
+		paragraph('If this is a mistake, reply.'),
 	])
 }

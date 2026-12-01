@@ -21,12 +21,11 @@ function subscription(subscriptionId: string) {
 	return { subscriptionId, status: 'active', periodEnd: null }
 }
 
-async function signup(email: string, topics: string[], sessionId: string): Promise<number> {
+async function signup(email: string, interestsText: string, sessionId: string): Promise<number> {
 	const id = await createSignup({
 		email,
 		timezone: 'Europe/Berlin',
-		topics,
-		interestsText: '',
+		interestsText,
 		stackText: '',
 		days: [1, 3, 5],
 	})
@@ -35,16 +34,15 @@ async function signup(email: string, topics: string[], sessionId: string): Promi
 }
 
 describe('paid listener upsert', () => {
-	it('seeds the signup topics in order and returns the schedule', async () => {
-		const signupId = await signup('ana@example.com', ['Rust', 'Open source'], 'cs_test_a')
-		expect((await signupForSession('cs_test_a'))?.topics).toEqual(['Rust', 'Open source'])
+	it('seeds the signup interests in order and returns the schedule', async () => {
+		const signupId = await signup('ana@example.com', 'Rust, Open source', 'cs_test_a')
+		expect((await signupForSession('cs_test_a'))?.interests_text).toBe('Rust, Open source')
 		const listener = await upsertPaidListener({
 			signupId,
 			name: 'Ana',
 			email: 'ana@example.com',
 			timezone: 'Europe/Berlin',
-			focus: '',
-			topics: ['Rust', 'Open source'],
+			interests: ['Rust', 'Open source'],
 			stack: [],
 			days: [1, 3, 5],
 			customerId: 'cus_a',
@@ -58,15 +56,14 @@ describe('paid listener upsert', () => {
 		expect(await latestEpisodeDate(listener.id)).toBeNull()
 	})
 
-	it('keeps a returning listener and its own topics and schedule', async () => {
-		const first = await signup('bo@example.com', ['Databases'], 'cs_test_b1')
+	it('keeps a returning listener and its own interests and schedule', async () => {
+		const first = await signup('bo@example.com', 'Databases', 'cs_test_b1')
 		const original = await upsertPaidListener({
 			signupId: first,
 			name: 'Bo',
 			email: 'bo@example.com',
 			timezone: 'Asia/Tokyo',
-			focus: '',
-			topics: ['Databases'],
+			interests: ['Databases'],
 			stack: [],
 			days: [6],
 			customerId: 'cus_b',
@@ -78,14 +75,13 @@ describe('paid listener upsert', () => {
 			VALUES ($1, '2026-11-14', 'T', 'S', 3, '[]', '[]', '{}', 'a.mp3', 1, 600)`,
 			[original.id]
 		)
-		const second = await signup('bo@example.com', ['Security and privacy'], 'cs_test_b2')
+		const second = await signup('bo@example.com', 'Security and privacy', 'cs_test_b2')
 		const revived = await upsertPaidListener({
 			signupId: second,
 			name: 'Bo',
 			email: 'bo@example.com',
 			timezone: 'Europe/Berlin',
-			focus: '',
-			topics: ['Security and privacy'],
+			interests: ['Security and privacy'],
 			stack: [],
 			days: [1],
 			customerId: 'cus_b',

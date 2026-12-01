@@ -18,7 +18,7 @@ export function SignInLinkForm({ token }: { token: string }) {
 			<SubmitButton>Email me a sign in link</SubmitButton>
 			{result.status === 'idle' ? (
 				<span className="text-sm text-muted">
-					For billing, your stack, new feed links and connecting your coding agent.
+					For billing, your stack, feed links and coding agents.
 				</span>
 			) : (
 				<FormStatus status={result.status} message={result.message} />

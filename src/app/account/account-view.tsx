@@ -24,7 +24,7 @@ function planLine(listener: Listener): string {
 	const plan = planOf(listener)
 	if (plan === 'comped') return 'Comped: episodes are on the house.'
 	if (plan === 'none') return 'No subscription.'
-	const label = `Standard, $25 a month · ${PLAN_LABELS[plan]}`
+	const label = `$25 a month · ${PLAN_LABELS[plan]}`
 	if (!listener.current_period_end) return label
 	const verb = plan === 'canceled' ? 'Ended' : 'Current period ends'
 	return `${label} · ${verb} ${formatInstant(listener.current_period_end)}`
@@ -46,7 +46,7 @@ export function AccountView({
 	return (
 		<div className="space-y-6">
 			<header className="space-y-1">
-				<h1 className="text-title font-semibold text-balance">Your Diffcast</h1>
+				<h1 className="text-title font-semibold text-balance">Your account</h1>
 				<p className="text-muted">{listener.email}</p>
 			</header>
 
@@ -69,21 +69,21 @@ export function AccountView({
 
 			<section className="card space-y-3" aria-labelledby="interests-heading">
 				<h2 id="interests-heading" className="text-lg font-semibold">
-					What your episodes cover
+					Interests
 				</h2>
 				<InterestsForm action={saveAccountInterests} interests={interests} />
 			</section>
 
 			<section className="card space-y-3" aria-labelledby="days-heading">
 				<h2 id="days-heading" className="text-lg font-semibold">
-					When episodes arrive
+					Days
 				</h2>
 				<DaysForm action={saveAccountDays} days={listener.days} />
 			</section>
 
 			<section className="card space-y-3" aria-labelledby="profile-heading">
 				<h2 id="profile-heading" className="text-lg font-semibold">
-					You and your stack
+					Stack
 				</h2>
 				{listener.stack.length === 0 && (
 					<p className="text-sm text-pretty text-muted">
@@ -136,8 +136,7 @@ export function AccountView({
 					Connect your agent
 				</h2>
 				<p className="text-sm text-pretty text-muted">
-					Your coding agent can tell Diffcast what you are working on, and change your interests and
-					days for you. Add this server to it and sign in once.{' '}
+					A coding agent can update your interests and days. Add this server and sign in once.{' '}
 					<Link href="/agents" className="text-fg">
 						What it can do
 					</Link>
@@ -150,8 +149,8 @@ export function AccountView({
 					Feed link
 				</h2>
 				<p className="text-sm text-pretty text-muted">
-					Lost your feed link, or shared it by mistake? Get a new one. Revoking the old links stops
-					them working in every app that uses them, and signs out every other browser.
+					Get a new link if yours is lost or shared. Revoking old links stops them in every app and
+					signs out other browsers.
 				</p>
 				<NewFeedLink />
 			</section>
@@ -161,8 +160,8 @@ export function AccountView({
 					Sign in
 				</h2>
 				<p className="text-sm text-pretty text-muted">
-					Signed in somewhere you should not be? Sign out everywhere ends every browser session,
-					this one included. Connected agents stay connected; disconnect them above.
+					Sign out everywhere ends every browser session, including this one. Connected agents stay
+					connected.
 				</p>
 				<div className="flex flex-wrap gap-3">
 					<form action={signOutEverywhere}>

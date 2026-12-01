@@ -6,7 +6,6 @@ export interface SignupRow {
 	id: number
 	email: string
 	timezone: string
-	topics: string[]
 	interests_text: string
 	stack_text: string
 	days: number[]
@@ -36,9 +35,9 @@ export interface PaidListener {
 
 export async function createSignup(input: SignupInput): Promise<number> {
 	const rows = (await sql`
-		INSERT INTO signups (email, timezone, topics, interests_text, stack_text, days)
-		VALUES (${input.email}, ${input.timezone}, ${input.topics}::text[], ${input.interestsText},
-			${input.stackText}, ${input.days}::smallint[])
+		INSERT INTO signups (email, timezone, interests_text, stack_text, days)
+		VALUES (${input.email}, ${input.timezone}, ${input.interestsText}, ${input.stackText},
+			${input.days}::smallint[])
 		RETURNING id
 	`) as { id: number }[]
 	const row = rows[0]
@@ -55,7 +54,7 @@ export async function attachCheckoutSession(signupId: number, sessionId: string)
 
 export async function signupForSession(sessionId: string): Promise<SignupRow | null> {
 	const rows = (await sql`
-		SELECT id, email, timezone, topics, interests_text, stack_text, days, listener_id, completed_at::text
+		SELECT id, email, timezone, interests_text, stack_text, days, listener_id, completed_at::text
 		FROM signups WHERE stripe_checkout_session_id = ${sessionId}
 	`) as SignupRow[]
 	return rows[0] ?? null
@@ -66,8 +65,7 @@ export async function upsertPaidListener(input: {
 	name: string
 	email: string
 	timezone: string
-	focus: string
-	topics: readonly string[]
+	interests: string[]
 	stack: Dependency[]
 	days: number[]
 	customerId: string
@@ -75,10 +73,10 @@ export async function upsertPaidListener(input: {
 }): Promise<PaidListener> {
 	const rows = (await sql`
 		WITH upserted AS (
-			INSERT INTO listeners (name, email, timezone, stack, focus, days, stripe_customer_id,
+			INSERT INTO listeners (name, email, timezone, stack, days, stripe_customer_id,
 				stripe_subscription_id, subscription_status, current_period_end)
 			VALUES (${input.name}, ${input.email}, ${input.timezone}, ${JSON.stringify(input.stack)}::jsonb,
-				${input.focus}, ${input.days}::smallint[], ${input.customerId},
+				${input.days}::smallint[], ${input.customerId},
 				${input.subscription.subscriptionId}, ${input.subscription.status},
 				${input.subscription.periodEnd?.toISOString() ?? null}::timestamptz)
 			ON CONFLICT (stripe_customer_id) DO UPDATE SET
@@ -88,8 +86,8 @@ export async function upsertPaidListener(input: {
 			RETURNING id, timezone, days, (xmax = 0) AS inserted
 		), seeded AS (
 			INSERT INTO interests (listener_id, topic, sort)
-			SELECT upserted.id, picked.topic, (picked.sort - 1)::int
-			FROM upserted, unnest(${[...input.topics]}::text[]) WITH ORDINALITY AS picked (topic, sort)
+			SELECT upserted.id, seed.topic, (seed.sort - 1)::int
+			FROM upserted, unnest(${input.interests}::text[]) WITH ORDINALITY AS seed (topic, sort)
 			WHERE upserted.inserted
 		), linked AS (
 			UPDATE signups SET listener_id = upserted.id FROM upserted

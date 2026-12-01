@@ -1,6 +1,5 @@
 'use client'
 
-import { Checkbox, CheckboxGroup } from '@ui-sdk/react/checkbox'
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
 import { Textarea } from '@ui-sdk/react/textarea'
@@ -9,9 +8,8 @@ import { useActionState, useState, useSyncExternalStore } from 'react'
 import { DaysField } from '@/app/components/days-field'
 import { FormStatus } from '@/app/components/form-status'
 import { SubmitButton } from '@/app/components/submit-button'
-import { DEFAULT_INTERESTS, SUGGESTED_TOPICS } from '@/lib/interests'
 import { ISO_WEEKDAYS } from '@/lib/schedule'
-import { MAX_INTERESTS_TEXT, MAX_OTHER_TOPICS_TEXT, MAX_STACK_TEXT } from '@/lib/signup'
+import { MAX_INTERESTS_TEXT, MAX_STACK_TEXT } from '@/lib/signup'
 import { startCheckout } from './actions'
 import type { StartResult } from './actions'
 
@@ -32,10 +30,17 @@ export function StartForm({ timeZones }: { timeZones: readonly string[] }) {
 
 	return (
 		<form action={action} className="space-y-6">
-			<Field name="email">
-				<FieldLabel>Email</FieldLabel>
-				<Input type="email" required autoComplete="email" spellCheck={false} maxLength={320} />
-				<FieldDescription>Your feed link and sign in links go here.</FieldDescription>
+			<Field name="interests">
+				<FieldLabel>What do you want to hear about? (optional)</FieldLabel>
+				<Textarea
+					rows={3}
+					maxLength={MAX_INTERESTS_TEXT}
+					placeholder="Postgres internals, Rust async, the Warriors, Oakland city council"
+				/>
+				<FieldDescription>
+					Teams, places, markets, tools, companies. Your own words are fine. You can edit these
+					later.
+				</FieldDescription>
 			</Field>
 			<Field name="timezone">
 				<FieldLabel>Time zone</FieldLabel>
@@ -53,31 +58,12 @@ export function StartForm({ timeZones }: { timeZones: readonly string[] }) {
 						<option key={timeZone} value={timeZone} />
 					))}
 				</datalist>
-				<FieldDescription>Episodes land early in the morning, in this time zone.</FieldDescription>
+				<FieldDescription>Episodes arrive early in the morning in this time zone.</FieldDescription>
 			</Field>
 			<DaysField
 				defaultDays={ISO_WEEKDAYS}
-				description="Weekdays are the daily news, Saturday the week in review, Sunday the week ahead."
+				description="Weekdays are the daily news. Saturday recaps the week, Sunday looks ahead."
 			/>
-			<Field>
-				<FieldLabel>Topics</FieldLabel>
-				<FieldDescription>
-					Each episode is built from these. Keep the ones you want, add your own below.
-				</FieldDescription>
-				<CheckboxGroup name="topics" defaultValue={[...DEFAULT_INTERESTS]} data-chips="">
-					{SUGGESTED_TOPICS.map((topic) => (
-						<label key={topic}>
-							<Checkbox value={topic} />
-							<span>{topic}</span>
-						</label>
-					))}
-				</CheckboxGroup>
-			</Field>
-			<Field name="otherTopics">
-				<FieldLabel>Other topics (optional)</FieldLabel>
-				<Input maxLength={MAX_OTHER_TOPICS_TEXT} placeholder="Rust, Postgres, local LLMs" />
-				<FieldDescription>Separate them with commas.</FieldDescription>
-			</Field>
 			<Field name="stack">
 				<FieldLabel>Your stack (optional)</FieldLabel>
 				<Textarea
@@ -85,18 +71,17 @@ export function StartForm({ timeZones }: { timeZones: readonly string[] }) {
 					spellCheck={false}
 					maxLength={MAX_STACK_TEXT}
 					className="font-mono text-sm"
+					placeholder="package.json, requirements.txt, Cargo.toml, go.mod, or one package per line"
 				/>
 				<FieldDescription>
-					Paste a package.json, requirements.txt, pyproject.toml, Cargo.toml, go.mod or Gemfile, or
-					one package per line. It adds a segment on days your packages change.
+					If you paste a package.json or a list of packages, you get a segment on days one of them
+					changes.
 				</FieldDescription>
 			</Field>
-			<Field name="interests">
-				<FieldLabel>Anything else the hosts should know? (optional)</FieldLabel>
-				<Textarea rows={2} maxLength={MAX_INTERESTS_TEXT} />
-				<FieldDescription>
-					Your role, what you are building, arguments you are tired of. Your own words are fine.
-				</FieldDescription>
+			<Field name="email">
+				<FieldLabel>Email</FieldLabel>
+				<Input type="email" required autoComplete="email" spellCheck={false} maxLength={320} />
+				<FieldDescription>Your feed link and sign in links go here.</FieldDescription>
 			</Field>
 			<div className="honeypot" aria-hidden="true">
 				<label>
@@ -120,7 +105,8 @@ export function StartForm({ timeZones }: { timeZones: readonly string[] }) {
 					</p>
 				)}
 				<p className="text-sm text-muted">
-					$25 a month, charged today through Stripe. Cancel any time. By continuing you agree to the{' '}
+					$25 a month, charged today through Stripe. Cancel any time. Full refund within 7 days. By
+					continuing you agree to the{' '}
 					<Link href="/terms" className="text-fg">
 						terms
 					</Link>
