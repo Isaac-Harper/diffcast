@@ -5,13 +5,15 @@ import { DAY_NAMES, ISO_WEEKDAYS } from '@/lib/schedule'
 export function DaysField({
 	defaultDays,
 	description,
+	labelHidden = false,
 }: {
 	defaultDays: readonly number[]
 	description?: string
+	labelHidden?: boolean
 }) {
 	return (
 		<Field>
-			<FieldLabel>Days</FieldLabel>
+			<FieldLabel className={labelHidden ? 'sr-only' : undefined}>Days</FieldLabel>
 			{description && <FieldDescription>{description}</FieldDescription>}
 			<CheckboxGroup name="days" required defaultValue={defaultDays.map(String)} data-chips="">
 				{ISO_WEEKDAYS.map((day) => (

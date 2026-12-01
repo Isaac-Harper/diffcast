@@ -45,10 +45,12 @@ export function DaysForm({
 	action,
 	hidden = {},
 	days,
+	hideLabel = false,
 }: {
 	action: SettingsAction
 	hidden?: Readonly<Record<string, string>>
 	days: readonly number[]
+	hideLabel?: boolean
 }) {
 	const [result, formAction] = useActionState(action, IDLE)
 	return (
@@ -56,6 +58,7 @@ export function DaysForm({
 			<HiddenFields fields={hidden} />
 			<DaysField
 				defaultDays={days}
+				labelHidden={hideLabel}
 				description="Weekdays are the daily news. Saturday recaps the week, Sunday looks ahead."
 			/>
 			<div className="flex flex-wrap items-center gap-3">

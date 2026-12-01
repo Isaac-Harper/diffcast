@@ -156,7 +156,7 @@ export function AccountView({
 				<h2 id="days-heading" className="text-base font-semibold">
 					Delivery days
 				</h2>
-				<DaysForm action={saveAccountDays} days={listener.days} />
+				<DaysForm action={saveAccountDays} days={listener.days} hideLabel />
 			</section>
 
 			<section className="space-y-3 border-t border-line pt-7" aria-labelledby="profile-heading">

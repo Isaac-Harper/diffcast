@@ -77,7 +77,7 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 				<h2 id="days-heading" className="text-base font-semibold">
 					Delivery days
 				</h2>
-				<DaysForm action={saveMyDays} hidden={{ token }} days={listener.days} />
+				<DaysForm action={saveMyDays} hidden={{ token }} days={listener.days} hideLabel />
 			</section>
 
 			<section
