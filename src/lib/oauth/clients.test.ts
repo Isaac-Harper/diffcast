@@ -18,6 +18,9 @@ vi.mock('../store/oauth', () => ({
 	getClient: async () => null,
 	saveMetadataClient: async () => undefined,
 }))
+vi.mock('../store/rate-limit', () => ({
+	consumeDurableLimit: async () => false,
+}))
 vi.mock('./fetch-metadata-document', async (importOriginal) => {
 	const original = await importOriginal<typeof import('./fetch-metadata-document')>()
 	return {

@@ -151,6 +151,9 @@ vi.mock('@/lib/store/billing', () => ({
 			if (signup.id === signupId && signup.completed_at === null) signup.completed_at = 'now'
 		}
 	},
+	clearEndedEmailSent: async () => undefined,
+	needsEndedEmail: async () => false,
+	markEndedEmailSent: async () => undefined,
 	listenerForSubscription: async (id: string) =>
 		state.listeners.find((listener) => listener.subscriptionId === id)?.id ?? null,
 	syncSubscription: async (input: {

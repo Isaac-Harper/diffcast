@@ -4,6 +4,7 @@ import { formatForWeekday, isoWeekdayOf } from './schedule'
 import { addDays, localTime, zonedInstant } from './time'
 
 export const LAST_GENERATOR_HOUR = DUE_END_HOUR - 1
+export const GENERATOR_RUN_MINUTE = 5
 
 export interface NextEpisode {
 	date: string
@@ -18,7 +19,10 @@ export function nextEpisode(
 	latestEpisodeDate: string | null
 ): NextEpisode {
 	const local = localTime(now, timeZone)
-	const todayStillOpen = local.hour < LAST_GENERATOR_HOUR && latestEpisodeDate !== local.date
+	const todayStillOpen =
+		(local.hour < LAST_GENERATOR_HOUR ||
+			(local.hour === LAST_GENERATOR_HOUR && local.minute < GENERATOR_RUN_MINUTE)) &&
+		latestEpisodeDate !== local.date
 	for (let offset = todayStillOpen ? 0 : 1; offset <= 7; offset += 1) {
 		const date = addDays(local.date, offset)
 		const weekday = isoWeekdayOf(date)

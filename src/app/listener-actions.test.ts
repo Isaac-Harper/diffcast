@@ -118,6 +118,9 @@ vi.mock('@/lib/store/events', () => ({
 		state.recorded.push(kind)
 	},
 }))
+vi.mock('@/lib/store/rate-limit', () => ({
+	consumeDurableLimit: async () => false,
+}))
 vi.mock('@/lib/store/login-tokens', () => ({
 	addLoginToken: async (listenerId: number, hash: string) => {
 		state.loginTokens.set(hash, { listenerId, used: false })

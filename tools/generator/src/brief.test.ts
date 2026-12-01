@@ -152,4 +152,23 @@ describe('buildWriterInput', () => {
 		expect(oneStory).toContain('The notes hold 1 story besides any wildcard.')
 		expect(oneStory).toContain('write about 750 words in total, in about 23 turns')
 	})
+
+	it('strips prior episode urls from writer input so the writer cannot cite stale urls', () => {
+		const withRecent: DueListener = {
+			...base,
+			recent: [
+				{
+					date: '2026-11-15',
+					title: 'Old episode',
+					segments: [
+						{ heading: 'Old story', packages: ['react'], urls: ['https://stale.example/old'] },
+					],
+				},
+			],
+		}
+		expect(buildBrief(withRecent)).toContain('https://stale.example/old')
+		const writerInput = buildWriterInput(withRecent, notes(['news']))
+		expect(writerInput).toContain('Old story')
+		expect(writerInput).not.toContain('https://stale.example/old')
+	})
 })

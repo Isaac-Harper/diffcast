@@ -53,6 +53,9 @@ export function uncitedSources(episode: EpisodeScript, notes: SavedResearchNotes
 	const allowed = new Set(
 		notes.stories.flatMap((story) => story.sources.map((source) => normalizeUrl(source.url)))
 	)
+	if (episode.storyCount === 0 && notes.stories.length === 0) {
+		for (const source of notes.fetched) allowed.add(normalizeUrl(source.url))
+	}
 	const problems: string[] = []
 	episode.segments.forEach((segment, index) => {
 		for (const source of segment.sources) {

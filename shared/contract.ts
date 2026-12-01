@@ -43,9 +43,14 @@ export const segmentSchema = z.object({
 	sources: z.array(sourceSchema).min(1).max(20),
 })
 
+export const quietSegmentSchema = segmentSchema.extend({
+	sources: z.array(sourceSchema).max(20),
+})
+
 export const turnSchema = z.object({
 	speaker: z.enum(SPEAKERS),
 	text: z.string().trim().min(1).max(4000),
+	segment: z.number().int().min(0).max(11).optional(),
 })
 
 export const episodeScriptSchema = z.object({
@@ -54,6 +59,11 @@ export const episodeScriptSchema = z.object({
 	storyCount: z.number().int().min(0).max(12),
 	segments: z.array(segmentSchema).min(1).max(12),
 	turns: z.array(turnSchema).min(1).max(400),
+})
+
+export const quietEpisodeScriptSchema = episodeScriptSchema.extend({
+	storyCount: z.literal(0),
+	segments: z.array(quietSegmentSchema).min(1).max(12),
 })
 
 export const episodeMetricsSchema = z.object({
@@ -111,17 +121,19 @@ export const uploadRequestSchema = z.object({ listenerId: z.number().int().posit
 
 export const uploadResponseSchema = z.object({ pathname: z.string(), clientToken: z.string() })
 
-export const episodeRequestSchema = episodeScriptSchema.extend({
-	listenerId: z.number().int().positive(),
-	date: day,
-	metrics: episodeMetricsSchema,
-	audioUrl: z.string().url(),
-	audioBytes: z.number().int().positive().max(MAX_AUDIO_BYTES),
-	durationSeconds: z
-		.number()
-		.positive()
-		.max(60 * 60),
-})
+export const episodeRequestSchema = z.union([episodeScriptSchema, quietEpisodeScriptSchema]).and(
+	z.object({
+		listenerId: z.number().int().positive(),
+		date: day,
+		metrics: episodeMetricsSchema,
+		audioUrl: z.string().url(),
+		audioBytes: z.number().int().positive().max(MAX_AUDIO_BYTES),
+		durationSeconds: z
+			.number()
+			.positive()
+			.max(60 * 60),
+	})
+)
 
 export const failureRequestSchema = z.object({
 	listenerId: z.number().int().positive(),

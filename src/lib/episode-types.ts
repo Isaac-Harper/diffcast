@@ -17,6 +17,8 @@ export interface FeedEpisode {
 	audio_url: string
 	audio_bytes: number
 	duration_seconds: number
+	created_at?: string
+	updated_at?: string
 }
 
 export interface EpisodeDetail extends FeedEpisode {

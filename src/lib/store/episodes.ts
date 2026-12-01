@@ -87,10 +87,72 @@ export async function recentFeedbackNotes(
 	`) as { date: string; note: string }[]
 }
 
+export async function recentEpisodesForListeners(
+	listenerIds: number[],
+	limit: number
+): Promise<Map<number, RecentEpisode[]>> {
+	const byListener = new Map<number, RecentEpisode[]>(listenerIds.map((id) => [id, []]))
+	if (listenerIds.length === 0) return byListener
+	const rows = (await sql`
+		SELECT listener_id, date, title, segments FROM (
+			SELECT listener_id, published_on::text AS date, title, segments,
+				row_number() OVER (PARTITION BY listener_id ORDER BY published_on DESC) AS rank
+			FROM episodes
+			WHERE listener_id = ANY(${listenerIds}::int[])
+		) ranked
+		WHERE rank <= ${limit}
+		ORDER BY listener_id, rank
+	`) as { listener_id: number; date: string; title: string; segments: FeedEpisode['segments'] }[]
+	for (const row of rows) {
+		const list = byListener.get(row.listener_id)
+		if (!list) continue
+		list.push({
+			date: row.date,
+			title: row.title,
+			segments: row.segments.map((segment) => ({
+				heading: segment.heading,
+				packages: segment.packages,
+				urls: segment.sources.map((source) => source.url),
+			})),
+		})
+	}
+	return byListener
+}
+
+export async function recentFeedbackNotesForListeners(
+	listenerIds: number[],
+	limit: number
+): Promise<Map<number, { date: string; note: string }[]>> {
+	const byListener = new Map<number, { date: string; note: string }[]>(
+		listenerIds.map((id) => [id, []])
+	)
+	if (listenerIds.length === 0) return byListener
+	const rows = (await sql`
+		SELECT listener_id, date, note FROM (
+			SELECT listener_id, date, note,
+				row_number() OVER (PARTITION BY listener_id ORDER BY date DESC) AS rank
+			FROM (
+				SELECT DISTINCT ON (f.episode_id) e.listener_id, e.published_on::text AS date, f.note
+				FROM feedback f JOIN episodes e ON e.id = f.episode_id
+				WHERE e.listener_id = ANY(${listenerIds}::int[])
+				ORDER BY f.episode_id, f.created_at DESC, f.id DESC
+			) latest
+			WHERE note <> ''
+		) ranked
+		WHERE rank <= ${limit}
+		ORDER BY listener_id, rank
+	`) as { listener_id: number; date: string; note: string }[]
+	for (const row of rows) {
+		const list = byListener.get(row.listener_id)
+		if (list) list.push({ date: row.date, note: row.note })
+	}
+	return byListener
+}
+
 export async function listFeedEpisodes(listenerId: number, limit: number): Promise<FeedEpisode[]> {
 	return (await sql`
 		SELECT id, published_on::text, title, summary, segments, audio_url,
-			audio_bytes::float8 AS audio_bytes, duration_seconds
+			audio_bytes::float8 AS audio_bytes, duration_seconds, created_at::text, updated_at::text
 		FROM episodes WHERE listener_id = ${listenerId} ORDER BY published_on DESC LIMIT ${limit}
 	`) as FeedEpisode[]
 }

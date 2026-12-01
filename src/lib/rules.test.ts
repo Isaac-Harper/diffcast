@@ -267,10 +267,12 @@ describe('feed xml', () => {
 		expect(xml).toContain('xmlns:podcast="https://podcastindex.org/namespace/1.0"')
 		expect(xml).toContain('<title>Diffcast</title>')
 		expect(xml).toContain('<itunes:category text="News"/>')
+		expect(xml).toContain('<itunes:owner>')
+		expect(xml).toContain('<itunes:type>episodic</itunes:type>')
 		expect(xml).toContain('<itunes:subtitle>What changed since yesterday.</itunes:subtitle>')
-		expect(xml).toContain('<content:encoded>&lt;p&gt;')
+		expect(xml).toContain('<content:encoded><![CDATA[<p>')
 		expect(xml).toContain(
-			'&lt;a href=&quot;https://github.com/vercel/next.js?a=1&amp;amp;b=2&quot;&gt;Release notes&lt;/a&gt;'
+			'<a href="https://github.com/vercel/next.js?a=1&amp;b=2">Release notes</a>'
 		)
 		expect(xml).toContain('<itunes:block>Yes</itunes:block>')
 		expect(xml).toContain('<podcast:locked>yes</podcast:locked>')
@@ -301,6 +303,16 @@ describe('feed xml', () => {
 		expect(guid(first)).not.toBe(guid(rerun))
 		const many = Array.from({ length: 40 }, (_, index) => episode({ id: index + 1 }))
 		expect(buildFeed('https://d.fm', TOKEN, listener, many).match(/<item>/g)).toHaveLength(30)
+	})
+
+	it('includes a welcome trailer item when a new listener has zero episodes and caps future pubDate', () => {
+		const empty = buildFeed('https://d.fm', TOKEN, { timezone: 'UTC' }, [])
+		expect(empty.match(/<item>/g)).toHaveLength(1)
+		expect(empty).toContain('Welcome to Diffcast')
+		expect(empty).toContain('/sample/diffcast-sample.mp3')
+		expect(pubDate('2026-11-16', 'UTC', '2026-11-16T03:15:00Z')).toBe(
+			'Mon, 16 Nov 2026 03:15:00 GMT'
+		)
 	})
 })
 

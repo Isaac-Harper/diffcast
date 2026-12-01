@@ -39,6 +39,15 @@ async function main(): Promise<void> {
 		await pruneWorkDirectory(workDirectory, Date.now()).catch((error: unknown) =>
 			log(`warning: prune failed: ${error instanceof Error ? error.message : String(error)}`)
 		)
+		if (!options.dryRun && !options.sample && !options.noUpload && options.listenerId === null) {
+			await services.jobs
+				.runMaintenance()
+				.catch((error: unknown) =>
+					log(
+						`warning: maintenance failed: ${error instanceof Error ? error.message : String(error)}`
+					)
+				)
+		}
 		log(`done: ${result.succeeded.length} ok, ${result.failed.length} failed`)
 		if (result.failed.length) process.exitCode = 1
 	} catch (error) {

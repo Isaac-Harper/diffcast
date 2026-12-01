@@ -16,18 +16,27 @@ const PACKAGE_PATTERNS = [
 ]
 const FORBIDDEN = /[\s"'`{}[\];<>\\]/
 const PLAIN_WORDS = /^[\p{L}\p{N}][\p{L}\p{N} .,:;!?%+#&'"()/-]*$/u
+const SECRET_PATTERN =
+	/\b(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{10,}\b|\bgh[pousr]_[A-Za-z0-9]{16,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}\b|\bAKIA[0-9A-Z]{16}\b|\bxox[baprs]-[A-Za-z0-9-]{10,}\b|\bBearer\s+[A-Za-z0-9._~+/-]{16,}\b|-----BEGIN\s+[A-Z ]+PRIVATE KEY-----/i
+const CODE_SNIPPET =
+	/\b(?:SELECT\s+.+\s+FROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|CREATE\s+TABLE|DROP\s+TABLE)\b/i
 
 export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
 export type DayKey = (typeof DAY_KEYS)[number]
 
+export function containsSecretOrCode(value: string): boolean {
+	return SECRET_PATTERN.test(value) || CODE_SNIPPET.test(value)
+}
+
 export function isPlausiblePackage(value: string): boolean {
 	if (value.length === 0 || value.length > 214 || FORBIDDEN.test(value)) return false
+	if (containsSecretOrCode(value)) return false
 	const name = value.replace(ECOSYSTEM_PREFIX, '')
 	return name.length > 0 && PACKAGE_PATTERNS.some((pattern) => pattern.test(name))
 }
 
 export function isPlainWords(value: string): boolean {
-	return PLAIN_WORDS.test(value) && !/[\n\r]/.test(value)
+	return PLAIN_WORDS.test(value) && !/[\n\r]/.test(value) && !containsSecretOrCode(value)
 }
 
 const projectSchema = z
@@ -35,6 +44,7 @@ const projectSchema = z
 	.trim()
 	.toLowerCase()
 	.regex(PROJECT, 'project must be 1 to 80 characters of a-z, 0-9, dot, underscore, slash or dash')
+	.refine((value) => !containsSecretOrCode(value), 'Do not send secrets or credentials.')
 
 const topicSchema = z
 	.string()

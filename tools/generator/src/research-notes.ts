@@ -54,15 +54,40 @@ export function normalizeUrl(url: string): string {
 	}
 }
 
+const AGGREGATOR_HOSTS = new Set([
+	'daily.dev',
+	'app.daily.dev',
+	'news.ycombinator.com',
+	'reddit.com',
+	'www.reddit.com',
+	'old.reddit.com',
+])
+
+export function isAggregatorUrl(url: string): boolean {
+	try {
+		const host = new URL(url).hostname.toLowerCase()
+		return AGGREGATOR_HOSTS.has(host) || host.endsWith('.reddit.com')
+	} catch {
+		return false
+	}
+}
+
 export function reconcileNotes(notes: ResearchNotes, fetched: Source[]): SavedResearchNotes {
 	const fetchedUrls = new Set(fetched.map((source) => normalizeUrl(source.url)))
 	const stories: StoryNote[] = []
 	for (const story of notes.stories) {
-		const sources = story.sources.filter((source) => fetchedUrls.has(normalizeUrl(source.url)))
-		const dropped = story.sources.length - sources.length
-		if (dropped) log(`research: "${story.headline}" cited ${dropped} source(s) it never fetched`)
+		const fetchedOnly = story.sources.filter((source) => fetchedUrls.has(normalizeUrl(source.url)))
+		const droppedUnfetched = story.sources.length - fetchedOnly.length
+		if (droppedUnfetched) {
+			log(`research: "${story.headline}" cited ${droppedUnfetched} source(s) it never fetched`)
+		}
+		const sources = fetchedOnly.filter((source) => !isAggregatorUrl(source.url))
+		const droppedAgg = fetchedOnly.length - sources.length
+		if (droppedAgg) {
+			log(`research: "${story.headline}" dropped ${droppedAgg} aggregator source(s)`)
+		}
 		if (sources.length === 0) {
-			log(`research: dropping "${story.headline}", no fetched source supports it`)
+			log(`research: dropping "${story.headline}", no fetched primary source supports it`)
 			continue
 		}
 		stories.push({ ...story, sources })

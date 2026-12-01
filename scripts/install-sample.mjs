@@ -36,6 +36,8 @@ const details = {
 	segments: episode.segments.map((segment) => ({
 		kind: segment.kind,
 		heading: segment.heading,
+		...(segment.topics?.[0] ? { topic: segment.topics[0] } : {}),
+		...(segment.challenges ? { challenges: segment.challenges } : {}),
 		sources: segment.sources,
 	})),
 }

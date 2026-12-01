@@ -33,8 +33,12 @@ async function ConfirmForm({
 export default function ConfirmSignInPage({ searchParams }: PageProps<'/signin/confirm'>) {
 	return (
 		<>
-			<SiteHeader />
-			<main className="mx-auto w-full max-w-md px-5 py-14 sm:px-8 sm:py-20">
+			<SiteHeader variant="signin" />
+			<main
+				id="content"
+				tabIndex={-1}
+				className="mx-auto w-full max-w-md px-5 py-14 outline-none sm:px-8 sm:py-20"
+			>
 				<h1 className="text-title font-semibold text-balance">Sign in</h1>
 				<p className="mt-3 text-pretty text-muted">One click to finish. The link works once.</p>
 				<Suspense>

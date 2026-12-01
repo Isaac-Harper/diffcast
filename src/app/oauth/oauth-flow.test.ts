@@ -91,6 +91,9 @@ vi.mock('@/lib/db', () => ({
 		throw new Error('The database must not be used in this test')
 	},
 }))
+vi.mock('@/lib/store/rate-limit', () => ({
+	consumeDurableLimit: async () => false,
+}))
 vi.mock('next/cache', () => ({ refresh: () => undefined }))
 vi.mock('next/headers', () => ({
 	headers: async () => new Headers({ host: 'diffcast.fm', 'x-forwarded-proto': 'https' }),
@@ -866,7 +869,7 @@ describe('mcp tools', () => {
 			date: '2026-11-16',
 			format: 'daily',
 			durationSeconds: 600,
-			link: `${ORIGIN}/account`,
+			link: `${ORIGIN}/account#episodes`,
 		})
 		expect(JSON.stringify(latest)).not.toContain('blob.vercel-storage.com')
 		expect(JSON.stringify(latest)).not.toContain('turns')

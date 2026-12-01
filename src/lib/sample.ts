@@ -16,6 +16,8 @@ const sampleSchema = z.object({
 			z.object({
 				kind: z.enum(SEGMENT_KINDS),
 				heading: z.string().min(1),
+				topic: z.string().min(1).optional(),
+				challenges: z.string().min(1).optional(),
 				sources: z.array(sourceSchema).min(1),
 			})
 		)

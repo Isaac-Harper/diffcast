@@ -8,6 +8,8 @@
 		{
 			"kind": "challenge",
 			"heading": "Retries change the coding agent leaderboard",
+			"topic": "AI models and coding agents",
+			"challenges": "Coding agents can already write most production code.",
 			"sources": [
 				{
 					"title": "One Attempt Isn’t Enough: Letting Coding Agents Try Again Changes the Leaderboard",
@@ -18,6 +20,7 @@
 		{
 			"kind": "news",
 			"heading": "Vulnerability reports surge past maintainers",
+			"topic": "Open source security",
 			"sources": [
 				{
 					"title": "Private vulnerability reporting is reshaping open source security on GitHub",
@@ -28,6 +31,7 @@
 		{
 			"kind": "news",
 			"heading": "Warriors win at the buzzer",
+			"topic": "Golden State Warriors",
 			"sources": [
 				{
 					"title": "Warriors 105-103 Clippers (30 Nov, 2026) Game Recap - ESPN (UK)",
@@ -38,6 +42,7 @@
 		{
 			"kind": "news",
 			"heading": "Oakland council weighs $30 minimum wage",
+			"topic": "Oakland city council",
 			"sources": [
 				{
 					"title": "Oakland City Council to vote on $30 minimum wage",
@@ -48,6 +53,7 @@
 		{
 			"kind": "watch",
 			"heading": "Rate hikes priced in, jobs report Friday",
+			"topic": "Global markets and the economy",
 			"sources": [
 				{
 					"title": "Drivers for the Week of November 30, 2026",

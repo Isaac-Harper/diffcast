@@ -20,6 +20,7 @@ export type JobClient = {
 	requestUpload(listenerId: number, date: string): Promise<UploadGrant>
 	saveEpisode(request: EpisodeRequest): Promise<unknown>
 	reportFailure(request: FailureRequest): Promise<void>
+	runMaintenance(): Promise<unknown>
 }
 
 export type JobApiSettings = { url: string; token: string }
@@ -72,6 +73,9 @@ export function createHttpJobClient(settings: JobApiSettings): JobClient {
 		async reportFailure(request) {
 			await callJobApi(settings, '/api/jobs/failures', failureRequestSchema.parse(request))
 		},
+		async runMaintenance() {
+			return callJobApi(settings, '/api/jobs/maintenance', {})
+		},
 	}
 }
 
@@ -87,6 +91,9 @@ export function createFixtureJobClient(duePath: string): JobClient {
 		saveEpisode: async () => refuse(),
 		async reportFailure(request) {
 			log(`dry run: not reporting ${request.step} failure for listener ${request.listenerId}`)
+		},
+		async runMaintenance() {
+			return {}
 		},
 	}
 }

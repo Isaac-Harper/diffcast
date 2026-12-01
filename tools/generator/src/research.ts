@@ -2,7 +2,7 @@ import { createGateway, generateText, isStepCount, Output, tool } from 'ai'
 import type { ToolSet } from 'ai'
 import { z } from 'zod'
 import type { DueListener, EpisodeFormat } from '../../../shared/contract.ts'
-import { buildBrief, windowStart } from './brief.ts'
+import { addDays, buildBrief, windowStart } from './brief.ts'
 import { roundUsd, sumCostUsd } from './gateway-cost.ts'
 import { fetchPage } from './fetch-page.ts'
 import type { FetchedPage } from './fetch-page.ts'
@@ -97,6 +97,13 @@ export function buildResearchInput(listener: DueListener, limits: ResearchLimits
 	].join('\n')
 }
 
+export const WEEK_AHEAD_SEARCH_DAYS = 30
+
+export function searchAfterDate(listener: Pick<DueListener, 'date' | 'since' | 'format'>): string {
+	if (listener.format === 'week_ahead') return addDays(listener.date, -WEEK_AHEAD_SEARCH_DAYS)
+	return windowStart(listener)
+}
+
 export function createResearcher(
 	settings: ResearchSettings,
 	fetcher: PageFetcher = fetchPage
@@ -111,7 +118,7 @@ export function createResearcher(
 				parallel_search: settings.gateway.tools.parallelSearch({
 					maxResults: 8,
 					excerpts: { maxCharsPerResult: 1200 },
-					sourcePolicy: { afterDate: windowStart(listener) },
+					sourcePolicy: { afterDate: searchAfterDate(listener) },
 				}),
 				fetch_page: createFetchPageTool(budget, limits, fetched, fetcher),
 			} satisfies ToolSet

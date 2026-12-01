@@ -14,6 +14,7 @@ import { parseSignInEmail, SIGN_IN_SENT, signInByIp } from '@/lib/signin'
 import { claimSignInEmail, sendSignInLink } from '@/lib/signin-link'
 import { consumeLoginToken } from '@/lib/store/login-tokens'
 import { findServedListenerByEmail } from '@/lib/store/listeners'
+import { consumeDurableLimit } from '@/lib/store/rate-limit'
 
 export type SignInResult = { status: 'idle' | 'saved' | 'error'; message: string }
 
@@ -24,11 +25,14 @@ export async function requestSignIn(
 	const email = parseSignInEmail(form.get('email'))
 	if (email === null) return { status: 'error', message: 'Enter a valid email address.' }
 	const ip = await clientIp()
-	if (signInByIp.blocked(ip)) {
+	if (signInByIp.blocked(ip) || (await consumeDurableLimit(`signin-ip:${ip}`, 10, 10 * 60_000))) {
 		return { status: 'error', message: 'Too many attempts. Try again in ten minutes.' }
 	}
 	signInByIp.add(ip)
 	if (!claimSignInEmail(email)) return { status: 'saved', message: SIGN_IN_SENT }
+	if (await consumeDurableLimit(`signin-email:${email}`, 3, 10 * 60_000)) {
+		return { status: 'saved', message: SIGN_IN_SENT }
+	}
 	const listener = await findServedListenerByEmail(email)
 	if (listener?.email) {
 		await sendSignInLink(

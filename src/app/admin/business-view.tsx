@@ -17,7 +17,7 @@ export function BusinessView({ report }: { report: BusinessReport }) {
 			<header>
 				<h1 className="text-xl font-semibold">Business</h1>
 				<p className="font-mono text-xs text-muted">
-					Days and weeks in UTC. Revenue is paying listeners at $25, before Stripe fees.
+					Days and weeks in UTC. Margin subtracts paying episode costs and estimated Stripe fees.
 				</p>
 			</header>
 
@@ -51,7 +51,7 @@ export function BusinessView({ report }: { report: BusinessReport }) {
 				<Stat
 					label="Episode cost, 30 days"
 					value={formatUsd(report.episodeCost30)}
-					detail={`Margin ${formatUsd(report.margin30)}`}
+					detail={`Paying ${formatUsd(report.payingEpisodeCost30)} · Stripe ${formatUsd(report.stripeFees30)} · Margin ${formatUsd(report.margin30)}`}
 				/>
 			</div>
 		</div>

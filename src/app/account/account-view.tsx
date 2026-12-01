@@ -1,10 +1,13 @@
 import Link from 'next/link'
 import { AgentSetup } from '@/app/components/agent-setup'
+import { AudioPlayer } from '@/app/components/audio-player'
 import { DaysForm, InterestsForm } from '@/app/components/listener-settings'
 import { ConfirmAction } from '@/app/components/confirm-action'
 import { NextEpisode } from '@/app/components/next-episode'
+import { SegmentList } from '@/app/components/segment-list'
 import { SubmitButton } from '@/app/components/submit-button'
-import { formatInstant } from '@/lib/format'
+import type { FeedEpisode } from '@/lib/episode-types'
+import { formatDate, formatInstant, formatMinutes } from '@/lib/format'
 import { cancelScheduled, isServed, PLAN_LABELS, planOf } from '@/lib/served'
 import { stackToLines } from '@/lib/stack-parser'
 import type { StoredInterest } from '@/lib/store/interests'
@@ -46,12 +49,14 @@ export function AccountView({
 	listener,
 	interests,
 	grants,
+	episodes = [],
 	latestEpisodeDate,
 	origin,
 }: {
 	listener: Listener
 	interests: readonly StoredInterest[]
 	grants: readonly GrantRow[]
+	episodes?: readonly FeedEpisode[]
 	latestEpisodeDate: string | null
 	origin: string
 }) {
@@ -100,6 +105,40 @@ export function AccountView({
 				</div>
 			</section>
 
+			<section id="episodes" className="space-y-4" aria-labelledby="episodes-heading">
+				<h2 id="episodes-heading" className="text-lg font-semibold">
+					Your episodes
+				</h2>
+				{episodes.length === 0 ? (
+					<p className="card text-sm text-pretty text-muted">
+						No episodes yet. Your first personalized episode arrives by 6:00 AM on your next
+						scheduled day.
+					</p>
+				) : (
+					<div className="space-y-4">
+						{episodes.map((episode) => (
+							<article key={episode.id} className="card space-y-4">
+								<header className="space-y-1">
+									<p className="font-mono text-xs text-muted tabular-nums">
+										{formatDate(episode.published_on)} · {formatMinutes(episode.duration_seconds)}
+									</p>
+									<h3 className="text-lg font-semibold text-balance">{episode.title}</h3>
+								</header>
+								{isServed(listener) && (
+									<AudioPlayer
+										src={`/api/account/audio/${episode.id}`}
+										durationSeconds={episode.duration_seconds}
+										label={`Player for ${episode.title}`}
+									/>
+								)}
+								<p className="text-pretty">{episode.summary}</p>
+								<SegmentList segments={episode.segments} />
+							</article>
+						))}
+					</div>
+				)}
+			</section>
+
 			<section className="card space-y-3" aria-labelledby="interests-heading">
 				<h2 id="interests-heading" className="text-lg font-semibold">
 					Interests
@@ -116,7 +155,7 @@ export function AccountView({
 
 			<section className="card space-y-3" aria-labelledby="profile-heading">
 				<h2 id="profile-heading" className="text-lg font-semibold">
-					Stack
+					Delivery and stack
 				</h2>
 				{listener.stack.length === 0 && (
 					<p className="text-sm text-pretty text-muted">

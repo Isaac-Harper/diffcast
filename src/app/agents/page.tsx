@@ -40,7 +40,11 @@ export default function AgentsPage() {
 	return (
 		<>
 			<SiteHeader />
-			<main className="mx-auto w-full max-w-2xl px-5 py-14 sm:px-8 sm:py-20">
+			<main
+				id="content"
+				tabIndex={-1}
+				className="mx-auto w-full max-w-2xl px-5 py-14 outline-none sm:px-8 sm:py-20"
+			>
 				<p className="font-mono text-sm text-muted">Remote MCP server</p>
 				<h1 className="mt-3 text-title font-semibold text-balance">Connect your agent</h1>
 				<p className="mt-5 text-lg leading-8 text-pretty text-muted">
@@ -96,15 +100,19 @@ export default function AgentsPage() {
 					<h2 className="text-xl font-semibold tracking-tight">What it stores</h2>
 					<p>
 						Work context is the project alias, up to 200 package names, up to 20 topics and a
-						summary of at most 300 characters. Each entry is kept for 30 days from its last update,
-						then dropped. Your agent can clear it at any time with clear_context.
+						summary of at most 300 characters. Each entry is kept for 30 days from its last update
+						and then purged automatically. Your agent can clear it at any time with clear_context.
 					</p>
 					<p>
-						Project names and summaries are never spoken or written in an episode. The writing
-						service only sees them as &quot;private project 1&quot; and similar, and a script that
-						names one is rejected and rewritten.
+						Project names and summaries are never sent to the writing service and never spoken or
+						written in an episode. The research and writing services only see the packages and
+						topics under &quot;private project 1&quot; and similar, and a script that names a
+						project or org alias is rejected and rewritten.
 					</p>
-					<p>At most 60 pushes a day. Code, secrets and client names are rejected.</p>
+					<p>
+						At most 60 pushes a day. Common secret patterns and SQL/code snippets are rejected;
+						avoid sending private client names or credentials.
+					</p>
 				</section>
 
 				<section className="mt-12 space-y-4 leading-7 text-pretty">

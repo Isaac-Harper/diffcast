@@ -5,9 +5,10 @@ import {
 	buildResearchInput,
 	fetchWithinBudget,
 	RESEARCH_LIMITS,
+	searchAfterDate,
 } from './research.ts'
 import type { ToolBudget } from './research.ts'
-import { reconcileNotes } from './research-notes.ts'
+import { isAggregatorUrl, reconcileNotes } from './research-notes.ts'
 import type { ResearchNotes, Source } from './research-notes.ts'
 
 const DAILY = RESEARCH_LIMITS.daily
@@ -126,5 +127,24 @@ describe('reconcileNotes', () => {
 			{ title: 'Source', url: 'https://example.com/a#section' },
 		])
 		expect(reconciled.fetched).toEqual(fetched)
+	})
+
+	it('strips aggregator sources and widens week_ahead search window', () => {
+		expect(isAggregatorUrl('https://daily.dev/posts/example')).toBe(true)
+		expect(isAggregatorUrl('https://news.ycombinator.com/item?id=1')).toBe(true)
+		expect(isAggregatorUrl('https://www.reddit.com/r/programming/comments/1')).toBe(true)
+		expect(isAggregatorUrl('https://github.blog/security/post')).toBe(false)
+		const notes: ResearchNotes = {
+			stories: [story(['https://daily.dev/posts/example'])],
+			quietDay: '',
+		}
+		const fetched = [{ title: 'Agg', url: 'https://daily.dev/posts/example' }]
+		expect(reconcileNotes(notes, fetched).stories).toEqual([])
+		expect(searchAfterDate({ date: '2026-11-29', since: '2026-11-28', format: 'week_ahead' })).toBe(
+			'2026-10-30'
+		)
+		expect(searchAfterDate({ date: '2026-11-29', since: '2026-11-28', format: 'daily' })).toBe(
+			'2026-11-28'
+		)
 	})
 })

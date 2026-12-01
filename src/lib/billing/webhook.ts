@@ -7,13 +7,17 @@ import { describeNextEpisode, nextEpisode } from '../next-episode'
 import { nameFromEmail } from '../signup'
 import { parseStack } from '../stack-parser'
 import {
+	clearEndedEmailSent,
 	listenerForSubscription,
+	markEndedEmailSent,
 	markSignupCompleted,
+	needsEndedEmail,
 	signupForSession,
 	syncSubscription,
 	upsertPaidListener,
 } from '../store/billing'
 import type { SubscriptionState } from '../store/billing'
+import { SERVED_STATUSES } from '../served'
 import { latestEpisodeDate } from '../store/episodes'
 import { recordEvent } from '../store/events'
 import { addFeedToken, revokeFeedToken } from '../store/feed-tokens'
@@ -72,11 +76,13 @@ async function completeCheckout(
 		email: signup.email,
 		timezone: signup.timezone,
 		interests: interestsFromText(signup.interests_text),
+		replaceInterests: signup.interests_text.trim().length > 0,
 		stack: stack.dependencies,
 		days: signup.days,
 		customerId,
 		subscription: await retrieveSubscription(subscriptionId),
 	})
+	await clearEndedEmailSent(listener.id)
 	await stripe().customers.update(customerId, { metadata: { ...PROJECT_METADATA } })
 	const token = newFeedToken()
 	const now = new Date()
@@ -108,9 +114,19 @@ async function refreshSubscription(subscriptionId: string): Promise<EventOutcome
 	if ((await listenerForSubscription(subscriptionId)) === null) return 'ignored'
 	const change = await syncSubscription(await retrieveSubscription(subscriptionId))
 	if (!change) return 'ignored'
+	const served = (SERVED_STATUSES as readonly string[]).includes(change.status)
+	if (served) {
+		await clearEndedEmailSent(change.listenerId)
+		return 'handled'
+	}
 	if (change.serviceEnded) await recordEvent('cancel')
-	if (change.serviceEnded && change.email) {
+	const shouldEmail =
+		change.email !== null &&
+		!change.comped &&
+		(change.serviceEnded || (await needsEndedEmail(change.listenerId)))
+	if (shouldEmail && change.email) {
 		await currentMailer().send(subscriptionEndedEmail({ to: change.email }))
+		await markEndedEmailSent(change.listenerId)
 	}
 	return 'handled'
 }

@@ -102,17 +102,27 @@ function workContextLines(listener: DueListener): string[] {
 	]
 }
 
-export function buildBrief(listener: DueListener): string {
+export function buildBrief(
+	listener: DueListener,
+	options: { stripRecentUrls?: boolean } = {}
+): string {
 	const full = wordRange(listener.minutes, 3, listener.format)
 	const half = wordRange(listener.minutes, 1, listener.format)
 	const quiet = wordRange(listener.minutes, 0, listener.format)
 	const minutes = showMinutes(listener.minutes, listener.format)
+	const recent = options.stripRecentUrls
+		? listener.recent.map((episode) => ({
+				date: episode.date,
+				title: episode.title,
+				segments: episode.segments.map(({ heading, packages }) => ({ heading, packages })),
+			}))
+		: listener.recent
 	const listenerData = {
 		interests: listener.interests,
 		workContext: briefWorkContext(listener.workContext),
 		stack: episodeStack(listener),
 		focus: listener.focus,
-		recent: listener.recent,
+		recent,
 		feedback: listener.feedback,
 	}
 	return [
@@ -182,7 +192,7 @@ export function buildWriterInput(listener: DueListener, notes: SavedResearchNote
 	return [
 		lengthTarget(listener, notes),
 		'',
-		buildBrief(listener),
+		buildBrief(listener, { stripRecentUrls: true }),
 		'',
 		'## Research notes',
 		'',

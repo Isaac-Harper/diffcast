@@ -87,7 +87,7 @@ function sampleCard(): Card | null {
 		notes: sample.segments.map((segment) => ({
 			kind: segment.kind,
 			heading: segment.heading,
-			topic: null,
+			topic: segment.challenges ? `your take: ${segment.challenges}` : (segment.topic ?? null),
 			change: null,
 			sources: segment.sources,
 		})),
@@ -100,9 +100,7 @@ export function Episode() {
 		<article aria-label={card.label} className="rounded-card border border-line bg-surface">
 			<header className="space-y-3 p-5 sm:p-7">
 				<p className="flex flex-wrap justify-between gap-x-4 font-mono text-xs text-muted">
-					<span>
-						{card.label} · two AI hosts<span className="max-sm:hidden"> · every segment cited</span>
-					</span>
+					<span>{card.label} · two AI hosts · every segment cited</span>
 					<span>
 						{card.date}
 						{card.audioSeconds === null && `, ${card.minutes} min`}

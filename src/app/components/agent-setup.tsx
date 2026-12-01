@@ -1,12 +1,19 @@
 import { CopyButton } from './copy-button'
 
-function Snippet({ label, value }: { label: string; value: string }) {
+function Snippet({ label, value, wrap = false }: { label: string; value: string; wrap?: boolean }) {
 	return (
-		<div className="flex items-start gap-2 rounded-control border border-line bg-sunken p-1 pl-2.5">
-			<pre className="min-w-0 flex-1 overflow-x-auto py-1.5 font-mono text-xs whitespace-pre">
+		<div className="overflow-hidden rounded-control border border-line bg-sunken">
+			<div className="flex items-center justify-between gap-2 border-b border-line px-3 py-1.5">
+				<span className="font-mono text-xs text-muted">{label}</span>
+				<CopyButton value={value} label={label} />
+			</div>
+			<pre
+				className={`px-3 py-2.5 font-mono text-xs leading-relaxed ${
+					wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'overflow-x-auto whitespace-pre'
+				}`}
+			>
 				{value}
 			</pre>
-			<CopyButton value={value} label={label} />
 		</div>
 	)
 }
@@ -25,6 +32,7 @@ export function AgentSetup({ origin }: { origin: string }) {
 				<Snippet
 					label="Claude Code command"
 					value={`claude mcp add --transport http diffcast ${url}`}
+					wrap
 				/>
 				<p className="text-muted">
 					Then run <code className="font-mono text-xs text-fg">/mcp</code> in Claude Code and choose
@@ -44,7 +52,7 @@ export function AgentSetup({ origin }: { origin: string }) {
 				<p className="text-muted">
 					Settings, Connectors, Add custom connector. Name it Diffcast and paste the URL.
 				</p>
-				<Snippet label="MCP server URL" value={url} />
+				<Snippet label="MCP server URL" value={url} wrap />
 			</div>
 		</div>
 	)

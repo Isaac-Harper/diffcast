@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
+import { AudioPlayer } from '@/app/components/audio-player'
 import { CopyButton } from '@/app/components/copy-button'
 import { DaysForm, InterestsForm } from '@/app/components/listener-settings'
 import { NextEpisode } from '@/app/components/next-episode'
@@ -102,11 +103,10 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 								</p>
 								<h2 className="text-lg font-semibold text-balance">{episode.title}</h2>
 							</header>
-							<audio
-								controls
-								preload="none"
+							<AudioPlayer
 								src={episodeAudioUrl('', token, episode.id)}
-								className="w-full"
+								durationSeconds={episode.duration_seconds}
+								label={`Player for ${episode.title}`}
 							/>
 							<p className="text-pretty">{episode.summary}</p>
 							<SegmentList segments={episode.segments} />
@@ -131,8 +131,12 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 export default function ListenerPage({ params }: PageProps<'/l/[token]'>) {
 	return (
 		<>
-			<SiteHeader />
-			<main className="mx-auto w-full max-w-2xl space-y-6 px-5 py-10 sm:px-8">
+			<SiteHeader variant="account" />
+			<main
+				id="content"
+				tabIndex={-1}
+				className="mx-auto w-full max-w-2xl space-y-6 px-5 py-10 outline-none sm:px-8"
+			>
 				<Suspense fallback={<p className="text-muted">Loading…</p>}>
 					<ListenerView params={params} />
 				</Suspense>

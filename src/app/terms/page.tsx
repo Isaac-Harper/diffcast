@@ -56,7 +56,11 @@ export default function TermsPage() {
 	return (
 		<>
 			<SiteHeader />
-			<main className="mx-auto w-full max-w-2xl px-5 py-14 sm:px-8 sm:py-20">
+			<main
+				id="content"
+				tabIndex={-1}
+				className="mx-auto w-full max-w-2xl px-5 py-14 outline-none sm:px-8 sm:py-20"
+			>
 				<p className="font-mono text-sm text-muted">Last updated November 30, 2026</p>
 				<h1 className="mt-3 text-title font-semibold text-balance">Terms</h1>
 				<p className="mt-5 text-lg leading-8 text-pretty text-muted">

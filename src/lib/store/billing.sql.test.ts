@@ -147,7 +147,7 @@ describe('paid listener upsert', () => {
 		expect(await latestEpisodeDate(listener.id)).toBeNull()
 	})
 
-	it('keeps a returning listener and its own interests and schedule', async () => {
+	it('revives a returning listener with updated schedule and keeps interests unless replaced', async () => {
 		const first = await signup('bo@example.com', 'Databases', 'cs_test_b1')
 		const original = await upsertPaidListener({
 			signupId: first,
@@ -178,7 +178,7 @@ describe('paid listener upsert', () => {
 			customerId: 'cus_b',
 			subscription: state('sub_b2', {}),
 		})
-		expect(revived).toEqual({ id: original.id, timezone: 'Asia/Tokyo', days: [6] })
+		expect(revived).toEqual({ id: original.id, timezone: 'Europe/Berlin', days: [1] })
 		expect((await listInterests(original.id)).map((interest) => interest.topic)).toEqual([
 			'Databases',
 		])

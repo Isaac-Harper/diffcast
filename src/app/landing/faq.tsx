@@ -32,7 +32,7 @@ const QUESTIONS: { id: string; question: string; answer: ReactNode }[] = [
 		id: 'apps',
 		question: 'Which podcast apps work?',
 		answer:
-			'Any app that can follow a feed URL. There are setup steps for Apple Podcasts and Overcast.',
+			'Apple Podcasts, Overcast, Pocket Casts, and any app that can follow a private RSS feed URL. Spotify does not support private RSS URLs. You can also play episodes on the web in your account.',
 	},
 	{
 		id: 'agent',

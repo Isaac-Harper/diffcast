@@ -54,14 +54,20 @@ function script(extraTurn: string, title: string = 'Title') {
 }
 
 describe('private project names', () => {
-	it('uses the full project and a distinctive last segment, never the show name', () => {
-		expect(privateProjectNames(CONTEXT)).toEqual(['acme/billing-engine', 'billing-engine', 'orbit'])
+	it('uses the full project, org prefix and distinctive last segment, never the show name', () => {
+		expect(privateProjectNames(CONTEXT)).toEqual([
+			'acme/billing-engine',
+			'acme',
+			'billing-engine',
+			'orbit',
+		])
 		expect(
 			privateProjectNames([
 				{ ...CONTEXT[1]!, project: 'diffcast' },
 				{ ...CONTEXT[1]!, project: 'me/api' },
+				{ ...CONTEXT[1]!, project: 'beta/pay' },
 			])
-		).toEqual(['me/api'])
+		).toEqual(['me/api', 'beta/pay', 'beta'])
 	})
 
 	it('matches whole words, case insensitive', () => {
@@ -113,19 +119,35 @@ describe('work context in the brief', () => {
 		])
 	})
 
-	it('labels projects and redacts their names from summaries', () => {
-		expect(briefWorkContext(CONTEXT).map((context) => [context.project, context.summary])).toEqual([
-			['private project 1', 'Moving a private project webhooks to a queue'],
-			['private project 2', ''],
+	it('labels projects and omits summaries from the model brief', () => {
+		expect(briefWorkContext(CONTEXT)).toEqual([
+			{
+				project: 'private project 1',
+				packages: CONTEXT[0]!.packages,
+				topics: CONTEXT[0]!.topics,
+				updatedAt: CONTEXT[0]!.updatedAt,
+			},
+			{
+				project: 'private project 2',
+				packages: [],
+				topics: [],
+				updatedAt: CONTEXT[1]!.updatedAt,
+			},
 		])
 	})
 
-	it('puts topics and packages in the brief as the strongest signal, and no project name', () => {
+	it('puts topics and packages in the brief as the strongest signal, and no project name or summary', () => {
 		const brief = buildBrief(listener)
 		expect(brief).toContain('strongest signal')
 		expect(brief).toContain('Payments webhooks; Postgres row level security')
 		expect(brief).toContain('"name": "fastapi"')
-		expect(mentionedNames(brief, privateProjectNames(CONTEXT))).toEqual([])
+		expect(brief).not.toContain('Moving billing-engine')
+		expect(brief).not.toContain('acme/billing-engine')
+		expect(brief).not.toContain('billing-engine')
+		expect(brief).not.toContain('orbit')
+		expect(
+			checkScript(script('News about Acme today.'), 3, 'daily', privateProjectNames(CONTEXT)).ok
+		).toBe(false)
 	})
 
 	it('adds nothing when there is no context', () => {

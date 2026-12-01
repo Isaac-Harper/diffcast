@@ -8,7 +8,11 @@ export const COLUMNS = 'grid gap-x-16 lg:grid-cols-[1.35fr_1fr]'
 
 export const ROW = `${COLUMNS} gap-y-10`
 
-export function SiteHeader() {
+export type HeaderVariant = 'default' | 'start' | 'signin' | 'account'
+
+export function SiteHeader({ variant = 'default' }: { variant?: HeaderVariant }) {
+	const showSignIn = variant === 'default' || variant === 'start'
+	const showStart = variant === 'default' || variant === 'signin'
 	return (
 		<header className="border-b border-line">
 			<a
@@ -21,16 +25,21 @@ export function SiteHeader() {
 				<Link href="/" className="no-underline" aria-label="Diffcast home">
 					<Wordmark className="text-xl" />
 				</Link>
-				<div className="ml-auto flex items-center gap-5">
-					<Link href="/signin" className="text-sm text-muted no-underline hover:text-fg">
-						Sign in
-					</Link>
-					<Button data-variant="solid" render={<Link href="/start" />}>
-						Start
-					</Button>
-				</div>
+				{(showSignIn || showStart) && (
+					<div className="ml-auto flex items-center gap-5">
+						{showSignIn && (
+							<Link href="/signin" className="text-sm text-muted no-underline hover:text-fg">
+								Sign in
+							</Link>
+						)}
+						{showStart && (
+							<Button data-variant="solid" render={<Link href="/start" />}>
+								Start
+							</Button>
+						)}
+					</div>
+				)}
 			</div>
-			<div id="content" tabIndex={-1} className="outline-none" />
 		</header>
 	)
 }
@@ -42,28 +51,30 @@ export function SiteFooter() {
 				className={`${CONTAINER} flex flex-col gap-6 py-10 text-sm sm:flex-row sm:items-center sm:justify-between`}
 			>
 				<Wordmark className="text-xl" />
-				<nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
-					<Link href="/agents" className="text-muted no-underline hover:text-fg">
-						Agents
-					</Link>
-					<Link href="/terms" className="text-muted no-underline hover:text-fg">
-						Terms
-					</Link>
-					<Link href="/privacy" className="text-muted no-underline hover:text-fg">
-						Privacy
-					</Link>
-					<Link href="/signin" className="text-muted no-underline hover:text-fg">
-						Sign in
-					</Link>
-					<a
-						href="https://x.com/IsaacTheHarper"
-						rel="noreferrer"
-						className="text-muted no-underline hover:text-fg"
-					>
-						Made by Isaac Harper
-					</a>
+				<div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+					<nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
+						<Link href="/agents" className="text-muted no-underline hover:text-fg">
+							Agents
+						</Link>
+						<Link href="/terms" className="text-muted no-underline hover:text-fg">
+							Terms
+						</Link>
+						<Link href="/privacy" className="text-muted no-underline hover:text-fg">
+							Privacy
+						</Link>
+						<Link href="/signin" className="text-muted no-underline hover:text-fg">
+							Sign in
+						</Link>
+						<a
+							href="https://x.com/IsaacTheHarper"
+							rel="noreferrer"
+							className="text-muted no-underline hover:text-fg"
+						>
+							Made by Isaac Harper
+						</a>
+					</nav>
 					<span className="text-muted">© 2026 Diffcast</span>
-				</nav>
+				</div>
 			</div>
 		</footer>
 	)

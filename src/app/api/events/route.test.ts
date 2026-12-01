@@ -14,6 +14,9 @@ vi.mock('@/lib/store/events', () => ({
 		state.recorded.push(kind)
 	},
 }))
+vi.mock('@/lib/store/rate-limit', () => ({
+	consumeDurableLimit: async () => false,
+}))
 
 function beacon(body: string, ip: string): Request {
 	return new Request('https://diffcast.fm/api/events', {
@@ -47,5 +50,19 @@ describe('browser events route', () => {
 		expect((await POST(beacon('{"kind":"landing_view"}', '192.0.2.3'))).status).toBe(429)
 		expect((await POST(beacon('{"kind":"landing_view"}', '192.0.2.4'))).status).toBe(204)
 		expect(state.recorded).toHaveLength(31)
+	})
+
+	it('refuses cross-site requests', async () => {
+		const cross = new Request('https://diffcast.fm/api/events', {
+			method: 'POST',
+			headers: {
+				'content-type': 'text/plain;charset=UTF-8',
+				'x-forwarded-for': '192.0.2.9',
+				origin: 'https://evil.example',
+			},
+			body: '{"kind":"landing_view"}',
+		})
+		expect((await POST(cross)).status).toBe(403)
+		expect(state.recorded).toEqual([])
 	})
 })

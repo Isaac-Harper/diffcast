@@ -61,22 +61,29 @@ export async function renderClips(
 	let next = 0
 	let rendered = 0
 	let failure: unknown = null
+	let costWrite = Promise.resolve()
+	const persistCosts = () => {
+		costWrite = costWrite.then(() => writeJsonFile(costsPath, { ...costs }))
+		return costWrite
+	}
 	const worker = async (): Promise<void> => {
 		while (failure === null) {
 			const index = next++
 			const file = files[index]
 			if (file === undefined) return
-			if (await fileExists(file)) continue
+			const name = basename(file)
+			if (costs[name] !== undefined && (await fileExists(file))) continue
 			try {
-				costs[basename(file)] = await renderer.render(turns, index, file)
+				costs[name] = await renderer.render(turns, index, file)
 				rendered++
+				await persistCosts()
 			} catch (error) {
 				failure = error
 			}
 		}
 	}
 	await Promise.all(Array.from({ length: CONCURRENT_CLIPS }, worker))
-	await writeJsonFile(costsPath, costs)
+	await persistCosts()
 	if (failure !== null) throw failure
 	log(`tts: ${files.length} clips ready (${rendered} rendered, ${files.length - rendered} cached)`)
 	const costUsd = files.reduce((total, file) => {

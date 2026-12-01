@@ -1,4 +1,5 @@
 import { getClient, saveMetadataClient } from '../store/oauth'
+import { consumeDurableLimit } from '../store/rate-limit'
 import type { OAuthClient } from './authorize-request'
 import { isClientIdUrl, metadataCacheSeconds, parseMetadataDocument } from './client-metadata'
 import { fetchMetadataDocument, MetadataFetchError } from './fetch-metadata-document'
@@ -23,7 +24,13 @@ export async function resolveClient(
 	}
 	const cached = await getClient(clientId)
 	if (cached?.kind === 'metadata_document' && cached.cacheUntil !== null) return cached
-	if (failedClientIds.blocked(clientId) || metadataFetches.blocked(ip)) return null
+	if (
+		failedClientIds.blocked(clientId) ||
+		metadataFetches.blocked(ip) ||
+		(await consumeDurableLimit(`oauth-meta:${ip}`, 10, 10 * 60_000))
+	) {
+		return null
+	}
 	metadataFetches.add(ip)
 	let fetched
 	try {

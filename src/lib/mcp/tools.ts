@@ -194,23 +194,33 @@ export async function setDays(
 	return { summary: `Episodes now arrive on ${data.days.join(', ')}.`, data }
 }
 
-const ACCOUNT_PATH = '/account'
+const ACCOUNT_EPISODES_PATH = '/account#episodes'
+const MAX_SOURCE_TITLE = 160
+
+function sanitizeWebText(value: string, max: number): string {
+	const cleaned = value.replace(/[\r\n\t]+/g, ' ').trim()
+	return cleaned.length > max ? `${cleaned.slice(0, max - 1)}…` : cleaned
+}
 
 function episodeView(episode: FeedEpisode, origin: string) {
 	return {
 		date: episode.published_on,
-		title: episode.title,
-		summary: episode.summary,
+		title: sanitizeWebText(episode.title, 120),
+		summary: sanitizeWebText(episode.summary, 600),
 		format: formatForDate(episode.published_on),
 		durationSeconds: Math.round(episode.duration_seconds),
+		untrustedWebDerivedText: true,
 		segments: episode.segments.map((segment) => ({
-			heading: segment.heading,
+			heading: sanitizeWebText(segment.heading, 200),
 			kind: segment.kind,
 			topics: segment.topics ?? [],
 			packages: segment.packages,
-			sources: segment.sources.map((source) => ({ title: source.title, url: source.url })),
+			sources: segment.sources.map((source) => ({
+				title: sanitizeWebText(source.title, MAX_SOURCE_TITLE),
+				url: source.url,
+			})),
 		})),
-		link: `${origin}${ACCOUNT_PATH}`,
+		link: `${origin}${ACCOUNT_EPISODES_PATH}`,
 	}
 }
 

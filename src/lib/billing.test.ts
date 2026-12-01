@@ -148,7 +148,8 @@ describe('business report', () => {
 		})
 		expect(report.mrr).toBe(75)
 		expect(report.revenue30).toBe(75)
-		expect(report.margin30).toBe(15)
+		expect(report.stripeFees30).toBe(3.08)
+		expect(report.margin30).toBe(11.92)
 	})
 })
 

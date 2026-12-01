@@ -114,6 +114,34 @@ describe('checkScript', () => {
 		expect(check.ok).toBe(true)
 		if (check.ok) expect(check.episode.turns[0]?.text.endsWith('a, b, c')).toBe(true)
 	})
+
+	it('rejects internal meta phrases and rubric leakage on air', () => {
+		const raw = script()
+		raw.turns[0] = { speaker: 'host', text: `${words(95)} The notes do not say why.` }
+		const check = checkScript(raw, 3, 'daily')
+		expect(check.ok).toBe(false)
+		if (!check.ok) expect(check.problems[0]).toContain('the notes')
+	})
+
+	it('allows a quiet day segment without sources when storyCount is zero', () => {
+		const quiet = script(
+			{
+				storyCount: 0,
+				segments: [
+					{
+						heading: 'Quiet day',
+						kind: 'news',
+						challenges: null,
+						topics: [],
+						packages: [],
+						sources: [],
+					},
+				],
+			},
+			[100, 100]
+		)
+		expect(checkScript(quiet, 10, 'daily').ok).toBe(true)
+	})
 })
 
 describe('removeDashes', () => {

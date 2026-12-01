@@ -74,6 +74,7 @@ export async function upsertPaidListener(input: {
 	email: string
 	timezone: string
 	interests: string[]
+	replaceInterests?: boolean
 	stack: Dependency[]
 	days: number[]
 	customerId: string
@@ -91,6 +92,13 @@ export async function upsertPaidListener(input: {
 				${isoOrNull(input.subscription.cancelAt)}::timestamptz,
 				${isoOrNull(input.subscription.cancelRequestedAt)}::timestamptz)
 			ON CONFLICT (stripe_customer_id) DO UPDATE SET
+				active = true,
+				timezone = EXCLUDED.timezone,
+				days = EXCLUDED.days,
+				stack = CASE
+					WHEN jsonb_array_length(EXCLUDED.stack) > 0 THEN EXCLUDED.stack
+					ELSE listeners.stack
+				END,
 				stripe_subscription_id = EXCLUDED.stripe_subscription_id,
 				subscription_status = EXCLUDED.subscription_status,
 				current_period_end = EXCLUDED.current_period_end,
@@ -107,11 +115,19 @@ export async function upsertPaidListener(input: {
 			UPDATE signups SET listener_id = upserted.id FROM upserted
 			WHERE signups.id = ${input.signupId}
 		)
-		SELECT id, timezone, days FROM upserted
-	`) as PaidListener[]
+		SELECT id, timezone, days, inserted FROM upserted
+	`) as (PaidListener & { inserted: boolean })[]
 	const row = rows[0]
 	if (!row) throw new Error('Listener upsert returned no row')
-	return row
+	if (!row.inserted && input.replaceInterests && input.interests.length > 0) {
+		await sql`DELETE FROM interests WHERE listener_id = ${row.id}`
+		await sql`
+			INSERT INTO interests (listener_id, topic, sort)
+			SELECT ${row.id}, seed.topic, (seed.sort - 1)::int
+			FROM unnest(${input.interests}::text[]) WITH ORDINALITY AS seed (topic, sort)
+		`
+	}
+	return { id: row.id, timezone: row.timezone, days: row.days }
 }
 
 export async function markSignupCompleted(signupId: number): Promise<void> {
@@ -202,4 +218,41 @@ export async function returningCustomer(email: string): Promise<string | null> {
 		ORDER BY id DESC LIMIT 1
 	`) as { stripe_customer_id: string }[]
 	return rows[0]?.stripe_customer_id ?? null
+}
+
+function isMissingColumn(error: unknown): boolean {
+	if (!error || typeof error !== 'object') return false
+	const code = 'code' in error ? (error as { code?: unknown }).code : undefined
+	if (code === '42703') return true
+	const message = error instanceof Error ? error.message : String(error)
+	return message.includes('ended_email_sent_at')
+}
+
+export async function clearEndedEmailSent(listenerId: number): Promise<void> {
+	try {
+		await sql`UPDATE listeners SET ended_email_sent_at = NULL WHERE id = ${listenerId}`
+	} catch (error) {
+		if (!isMissingColumn(error)) throw error
+	}
+}
+
+export async function needsEndedEmail(listenerId: number): Promise<boolean> {
+	try {
+		const rows = (await sql`
+			SELECT service_ended_at IS NOT NULL AND ended_email_sent_at IS NULL AS pending
+			FROM listeners WHERE id = ${listenerId}
+		`) as { pending: boolean }[]
+		return Boolean(rows[0]?.pending)
+	} catch (error) {
+		if (isMissingColumn(error)) return false
+		throw error
+	}
+}
+
+export async function markEndedEmailSent(listenerId: number): Promise<void> {
+	try {
+		await sql`UPDATE listeners SET ended_email_sent_at = now() WHERE id = ${listenerId}`
+	} catch (error) {
+		if (!isMissingColumn(error)) throw error
+	}
 }

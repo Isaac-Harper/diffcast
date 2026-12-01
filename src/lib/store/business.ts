@@ -9,10 +9,10 @@ export async function businessCounts(): Promise<BusinessCounts> {
 			SELECT l.comped, l.cancel_at, l.service_ended_at, ${servedListener()} AS served
 			FROM listeners l
 		), costed AS (
-			SELECT e.created_at,
+			SELECT e.created_at, l.comped,
 				coalesce((e.metrics->>'llmCostUsd')::float8, 0) + coalesce((e.metrics->>'ttsCostUsd')::float8, 0)
 					AS cost
-			FROM episodes e
+			FROM episodes e JOIN listeners l ON l.id = e.listener_id
 			WHERE coalesce(e.metrics->>'model', '') <> ${SMOKE_MODEL}
 				AND e.created_at >= now() - interval '30 days'
 		)
@@ -34,7 +34,8 @@ export async function businessCounts(): Promise<BusinessCounts> {
 				AS "failuresToday",
 			(SELECT avg(cost) FROM costed WHERE created_at >= now() - interval '7 days') AS "averageCost7",
 			(SELECT max(cost) FROM costed WHERE created_at >= now() - interval '7 days') AS "maxCost7",
-			(SELECT coalesce(sum(cost), 0)::float8 FROM costed) AS "episodeCost30"
+			(SELECT coalesce(sum(cost), 0)::float8 FROM costed) AS "episodeCost30",
+			(SELECT coalesce(sum(cost), 0)::float8 FROM costed WHERE NOT comped) AS "payingEpisodeCost30"
 	`) as BusinessCounts[]
 	const row = rows[0]
 	if (!row) throw new Error('Business counts returned no row')

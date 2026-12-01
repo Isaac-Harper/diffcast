@@ -1,4 +1,8 @@
-import { episodeScriptSchema, WORDS_PER_MINUTE } from '../../../shared/contract.ts'
+import {
+	episodeScriptSchema,
+	quietEpisodeScriptSchema,
+	WORDS_PER_MINUTE,
+} from '../../../shared/contract.ts'
 import type { EpisodeFormat, EpisodeScript } from '../../../shared/contract.ts'
 import { scriptPrivacyProblems } from './work-context.ts'
 
@@ -35,13 +39,58 @@ export function removeDashes(text: string): string {
 		.trim()
 }
 
+const BANNED_META_PATTERNS: readonly [RegExp, string][] = [
+	[/\bthe notes\b/i, 'never mention "the notes" on air; refer to the source or report directly'],
+	[
+		/\bnot stupid\b/i,
+		'avoid reciting rubric phrasing like "not stupid"; state the opposing view naturally',
+	],
+	[/\bneither side raises\b/i, 'avoid reciting rubric phrasing like "neither side raises"'],
+	[
+		/\bwhat would change that conclusion\b/i,
+		'avoid reciting rubric phrasing like "what would change that conclusion"',
+	],
+	[
+		/\bnow the challenge\b/i,
+		'avoid announcing "now the challenge"; transition into the debate naturally',
+	],
+	[
+		/\bpractical monday\b/i,
+		'avoid formulaic phrasing like "practical Monday"; state the concrete action naturally',
+	],
+]
+
+export function scriptMetaProblems(episode: EpisodeScript): string[] {
+	const places: [string, string][] = [
+		['title', episode.title],
+		['summary', episode.summary],
+		...episode.segments.map((segment, index): [string, string] => [
+			`segments.${index}.heading`,
+			segment.heading,
+		]),
+		...episode.turns.map((turn, index): [string, string] => [`turns.${index}`, turn.text]),
+	]
+	const problems: string[] = []
+	for (const [where, text] of places) {
+		for (const [pattern, advice] of BANNED_META_PATTERNS) {
+			if (pattern.test(text)) problems.push(`${where}: ${advice}`)
+		}
+	}
+	return problems
+}
+
 export function checkScript(
 	raw: unknown,
 	minutes: number,
 	format: EpisodeFormat,
 	privateNames: readonly string[] = []
 ): ScriptCheck {
-	const parsed = episodeScriptSchema.safeParse(raw)
+	const isQuiet =
+		raw !== null &&
+		typeof raw === 'object' &&
+		'storyCount' in raw &&
+		(raw as { storyCount?: unknown }).storyCount === 0
+	const parsed = (isQuiet ? quietEpisodeScriptSchema : episodeScriptSchema).safeParse(raw)
 	if (!parsed.success) {
 		return {
 			ok: false,
@@ -67,6 +116,7 @@ export function checkScript(
 		)
 	}
 	const episode = { ...parsed.data, turns }
+	problems.push(...scriptMetaProblems(episode))
 	problems.push(...scriptPrivacyProblems(episode, privateNames))
 	if (problems.length) return { ok: false, problems }
 	return { ok: true, episode }

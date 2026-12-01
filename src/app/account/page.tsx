@@ -6,7 +6,7 @@ import { SiteFooter, SiteHeader } from '@/app/components/site-chrome'
 import { Toaster } from '@/app/components/toaster'
 import { requestOrigin } from '@/lib/http'
 import { requireListener } from '@/lib/listener-auth'
-import { latestEpisodeDate } from '@/lib/store/episodes'
+import { listFeedEpisodes } from '@/lib/store/episodes'
 import { listInterests } from '@/lib/store/interests'
 import { listGrants } from '@/lib/store/oauth'
 import { getListener } from '@/lib/store/listeners'
@@ -19,11 +19,11 @@ export const metadata: Metadata = {
 
 async function Account() {
 	const listenerId = await requireListener()
-	const [listener, interests, grants, latest, headerList] = await Promise.all([
+	const [listener, interests, grants, episodes, headerList] = await Promise.all([
 		getListener(listenerId),
 		listInterests(listenerId),
 		listGrants(listenerId),
-		latestEpisodeDate(listenerId),
+		listFeedEpisodes(listenerId, 10),
 		headers(),
 	])
 	if (!listener) redirect('/signin')
@@ -32,7 +32,8 @@ async function Account() {
 			listener={listener}
 			interests={interests}
 			grants={grants}
-			latestEpisodeDate={latest}
+			episodes={episodes}
+			latestEpisodeDate={episodes[0]?.published_on ?? null}
 			origin={requestOrigin(headerList)}
 		/>
 	)
@@ -41,8 +42,12 @@ async function Account() {
 export default function AccountPage() {
 	return (
 		<>
-			<SiteHeader />
-			<main className="mx-auto w-full max-w-2xl px-5 py-10 sm:px-8">
+			<SiteHeader variant="account" />
+			<main
+				id="content"
+				tabIndex={-1}
+				className="mx-auto w-full max-w-2xl px-5 py-10 outline-none sm:px-8"
+			>
 				<Suspense fallback={<p className="text-muted">Loading…</p>}>
 					<Account />
 				</Suspense>

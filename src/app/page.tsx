@@ -1,6 +1,8 @@
+import { Button } from '@ui-sdk/react/button'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { RecordOnView } from './components/browser-events'
-import { SiteFooter, SiteHeader } from './components/site-chrome'
+import { CONTAINER, ROW, SiteFooter, SiteHeader } from './components/site-chrome'
 import { Faq } from './landing/faq'
 import { Hero } from './landing/hero'
 
@@ -10,9 +12,24 @@ export default function Home() {
 	return (
 		<>
 			<SiteHeader />
-			<main>
+			<main id="content" tabIndex={-1} className="outline-none">
 				<Hero />
 				<Faq />
+				<section className="border-t border-line">
+					<div className={`${CONTAINER} ${ROW} items-center py-14 sm:py-16`}>
+						<p className="text-xl font-semibold tracking-tight text-balance">
+							Tomorrow morning, made from what you follow.
+						</p>
+						<div className="space-y-3">
+							<Button data-variant="solid" data-size="lg" render={<Link href="/start" />}>
+								Start for $25 a month
+							</Button>
+							<p className="text-sm text-muted">
+								Cancel any time. Refunds within 7 days of your first charge.
+							</p>
+						</div>
+					</div>
+				</section>
 			</main>
 			<SiteFooter />
 			<RecordOnView kind="landing_view" />

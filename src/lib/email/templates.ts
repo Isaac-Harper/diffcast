@@ -9,7 +9,10 @@ function escapeHtml(value: string): string {
 		.replaceAll('"', '&quot;')
 }
 
-type Block = { kind: 'paragraph'; text: string } | { kind: 'link'; label: string; url: string }
+type Block =
+	| { kind: 'paragraph'; text: string }
+	| { kind: 'link'; label: string; url: string }
+	| { kind: 'code'; label: string; value: string }
 
 function paragraph(text: string): Block {
 	return { kind: 'paragraph', text }
@@ -19,28 +22,42 @@ function link(label: string, url: string): Block {
 	return { kind: 'link', label, url }
 }
 
+function code(label: string, value: string): Block {
+	return { kind: 'code', label, value }
+}
+
 const FOOTER = `Diffcast. What changed since yesterday. ${SITE_URL.replace('https://', '')}`
 
 const BAR = 'height:3px;font-size:0;line-height:0;border-radius:1px'
 
-const MARK = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;border-collapse:collapse"><tr><td style="width:16px;padding:0 10px 0 0;vertical-align:middle"><table role="presentation" width="16" cellpadding="0" cellspacing="0" style="width:16px;border-collapse:collapse"><tr><td style="width:62%;background:#b0271f;${BAR}">&nbsp;</td><td style="width:38%;${BAR}">&nbsp;</td></tr><tr><td colspan="2" style="height:3px;font-size:0;line-height:0">&nbsp;</td></tr><tr><td colspan="2" style="background:#136c39;${BAR}">&nbsp;</td></tr></table></td><td style="vertical-align:middle;font-family:ui-monospace,Menlo,monospace;font-size:16px;font-weight:600;letter-spacing:-0.03em;color:#111415">diffcast</td></tr></table>`
+const MARK = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;border-collapse:collapse"><tr><td style="width:16px;padding:0 10px 0 0;vertical-align:middle"><table role="presentation" width="16" cellpadding="0" cellspacing="0" style="width:16px;border-collapse:collapse"><tr><td style="width:62%;background:#b0271f;${BAR}">&nbsp;</td><td style="width:38%;${BAR}">&nbsp;</td></tr><tr><td colspan="2" style="height:3px;font-size:0;line-height:0">&nbsp;</td></tr><tr><td colspan="2" style="background:#136c39;${BAR}">&nbsp;</td></tr></table></td><td class="dc-wordmark" style="vertical-align:middle;font-family:ui-monospace,Menlo,monospace;font-size:16px;font-weight:600;letter-spacing:-0.03em;color:#111415">diffcast</td></tr></table>`
+
+const STYLES = `<style>:root{color-scheme:light dark}@media (prefers-color-scheme:dark){body{background:#0e1011!important;color:#eceeef!important}.dc-card{background:#15181a!important;border-color:#272c2f!important}.dc-muted{color:#a0a7ac!important}.dc-code{background:#1c2022!important;border-color:#272c2f!important;color:#eceeef!important}.dc-link,.dc-wordmark{color:#eceeef!important}}</style>`
 
 function renderText(blocks: Block[]): string {
 	const body = blocks
-		.map((block) => (block.kind === 'paragraph' ? block.text : `${block.label}:\n${block.url}`))
+		.map((block) => {
+			if (block.kind === 'paragraph') return block.text
+			if (block.kind === 'code') return `${block.label}:\n${block.value}`
+			return `${block.label}:\n${block.url}`
+		})
 		.join('\n\n')
 	return `${body}\n\n--\n${FOOTER}\n`
 }
 
 function renderHtml(heading: string, blocks: Block[]): string {
 	const body = blocks
-		.map((block) =>
-			block.kind === 'paragraph'
-				? `<p style="margin:0 0 16px;line-height:1.6">${escapeHtml(block.text)}</p>`
-				: `<p style="margin:0 0 4px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#565d62">${escapeHtml(block.label)}</p><p style="margin:0 0 16px;font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all"><a href="${escapeHtml(block.url)}" style="color:#111415">${escapeHtml(block.url)}</a></p>`
-		)
+		.map((block) => {
+			if (block.kind === 'paragraph') {
+				return `<p style="margin:0 0 16px;line-height:1.6">${escapeHtml(block.text)}</p>`
+			}
+			if (block.kind === 'code') {
+				return `<p class="dc-muted" style="margin:0 0 4px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#565d62">${escapeHtml(block.label)}</p><p class="dc-code" style="margin:0 0 16px;padding:10px 12px;background:#eff1f1;border:1px solid #e1e4e5;border-radius:6px;font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all;color:#111415">${escapeHtml(block.value)}</p>`
+			}
+			return `<p class="dc-muted" style="margin:0 0 4px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#565d62">${escapeHtml(block.label)}</p><p style="margin:0 0 16px;font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all"><a class="dc-link" href="${escapeHtml(block.url)}" style="color:#111415">${escapeHtml(block.url)}</a></p>`
+		})
 		.join('')
-	return `<!doctype html><html><body style="margin:0;background:#f8f9f9;color:#111415;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px"><div style="max-width:560px;margin:0 auto;padding:32px 20px">${MARK}<div style="background:#fff;border:1px solid #e1e4e5;border-radius:10px;padding:24px"><h1 style="margin:0 0 16px;font-size:20px">${escapeHtml(heading)}</h1>${body}</div><p style="margin:24px 0 0;font-size:12px;color:#565d62">${escapeHtml(FOOTER)}</p></div></body></html>`
+	return `<!doctype html><html><head><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">${STYLES}</head><body style="margin:0;background:#f8f9f9;color:#111415;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px"><div style="max-width:560px;margin:0 auto;padding:32px 20px">${MARK}<div class="dc-card" style="background:#fff;border:1px solid #e1e4e5;border-radius:10px;padding:24px"><h1 style="margin:0 0 16px;font-size:20px">${escapeHtml(heading)}</h1>${body}</div><p class="dc-muted" style="margin:24px 0 0;font-size:12px;color:#565d62">${escapeHtml(FOOTER)}</p></div></body></html>`
 }
 
 function message(to: string, subject: string, heading: string, blocks: Block[]): EmailMessage {
@@ -54,14 +71,16 @@ export function welcomeEmail(input: {
 	firstEpisode: string
 }): EmailMessage {
 	return message(input.to, 'Your Diffcast feed is ready', 'Welcome to Diffcast', [
-		link('Your feed URL', input.feedUrl),
+		code('Your feed URL (copy and paste into your podcast app)', input.feedUrl),
 		paragraph(
-			'Paste it into Apple Podcasts (Library, the ••• menu, Follow a Show by URL), Overcast (+, Add URL) or Pocket Casts (Search, then paste).'
+			'Paste it into Apple Podcasts (Library, the ••• menu, Follow a Show by URL), Overcast (+, Add URL) or Pocket Casts (Search, then paste). Spotify does not support private RSS feeds.'
 		),
-		paragraph(`First episode: ${input.firstEpisode}.`),
+		paragraph(
+			`First episode: ${input.firstEpisode}. A sample episode is in your feed right away so you can test playback.`
+		),
 		link('Your episodes', input.pageUrl),
 		paragraph(
-			'Keep both links private. To change interests, days or billing, sign in with this address:'
+			'Keep both links private. To listen on the web, or change interests, days or billing, sign in with this address:'
 		),
 		link('Sign in', `${SITE_URL}/signin`),
 	])
@@ -82,4 +101,44 @@ export function subscriptionEndedEmail(input: { to: string }): EmailMessage {
 		link('Start again', `${SITE_URL}/start`),
 		paragraph('If this is a mistake, reply.'),
 	])
+}
+
+export function jobFailureAlertEmail(input: {
+	to: string
+	listenerId: number
+	date: string
+	step: string
+	message: string
+}): EmailMessage {
+	return message(
+		input.to,
+		`Diffcast run failed: listener ${input.listenerId} (${input.step})`,
+		'Episode run failed',
+		[
+			paragraph(`Listener ${input.listenerId} failed at ${input.step} for ${input.date}.`),
+			code('Error', input.message),
+			link('Open admin runs', `${SITE_URL}/admin/runs`),
+		]
+	)
+}
+
+export function overdueEpisodesAlertEmail(input: {
+	to: string
+	overdue: readonly { listenerId: number; date: string; timezone: string }[]
+}): EmailMessage {
+	const summary = input.overdue
+		.map((entry) => `listener ${entry.listenerId} (${entry.date}, ${entry.timezone})`)
+		.join('; ')
+	return message(
+		input.to,
+		`Diffcast overdue episodes: ${input.overdue.length} missing past 05:30`,
+		'Overdue episodes',
+		[
+			paragraph(
+				`${input.overdue.length} served listener(s) are past 05:30 local time without today's episode.`
+			),
+			code('Missing', summary),
+			link('Open admin runs', `${SITE_URL}/admin/runs`),
+		]
+	)
 }

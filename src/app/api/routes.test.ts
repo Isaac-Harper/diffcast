@@ -95,14 +95,21 @@ vi.mock('@/lib/store/episodes', () => ({
 				return last ? [[pair.listenerId, last] as const] : []
 			})
 		),
-	recentEpisodes: async () => [
-		{
-			date: '2026-11-13',
-			title: 'Friday',
-			segments: [{ heading: 'h', packages: ['next'], urls: [] }],
-		},
-	],
-	recentFeedbackNotes: async () => [{ date: '2026-11-13', note: 'More Rust' }],
+	recentEpisodesForListeners: async (ids: number[]) =>
+		new Map(
+			ids.map((id) => [
+				id,
+				[
+					{
+						date: '2026-11-13',
+						title: 'Friday',
+						segments: [{ heading: 'h', packages: ['next'], urls: [] }],
+					},
+				],
+			])
+		),
+	recentFeedbackNotesForListeners: async (ids: number[]) =>
+		new Map(ids.map((id) => [id, [{ date: '2026-11-13', note: 'More Rust' }]])),
 	listFeedEpisodes: async (listenerId: number) =>
 		state.episodes
 			.filter((episode) => episode.listenerId === listenerId)

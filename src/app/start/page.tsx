@@ -28,12 +28,22 @@ async function CanceledNote({
 export default function StartPage({ searchParams }: PageProps<'/start'>) {
 	return (
 		<>
-			<SiteHeader />
-			<main className={`${CONTAINER} ${ROW} items-start py-14 sm:py-20`}>
+			<SiteHeader variant="start" />
+			<main
+				id="content"
+				tabIndex={-1}
+				className={`${CONTAINER} ${ROW} items-start py-14 outline-none sm:py-20`}
+			>
 				<div className="lg:sticky lg:top-8">
 					<h1 className="text-title font-semibold text-balance">Subscribe</h1>
 					<p className="mt-4 max-w-[36ch] text-lg leading-8 text-pretty text-muted">
-						Payment is on the next page. Your feed link comes right after.
+						Payment is on the next page. Your private feed link comes right after with a sample
+						episode ready to test.
+					</p>
+					<p className="mt-4 max-w-[38ch] text-sm leading-6 text-pretty text-muted">
+						Your first personalized episode arrives by 6:00 AM on your next scheduled day. Works in
+						Apple Podcasts, Overcast, Pocket Casts, and any RSS app (Spotify does not support
+						private RSS feeds).
 					</p>
 					<Suspense>
 						<CanceledNote searchParams={searchParams} />

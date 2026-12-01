@@ -4,11 +4,15 @@ import { parseClientMetadata } from '@/lib/oauth/client-metadata'
 import { corsPreflight, oauthError, oauthJson } from '@/lib/oauth/responses'
 import { registrations } from '@/lib/oauth/throttles'
 import { addRegisteredClient } from '@/lib/store/oauth'
+import { consumeDurableLimit } from '@/lib/store/rate-limit'
 import { requestIp } from '@/lib/throttle'
 
 export async function POST(request: Request): Promise<Response> {
 	const ip = requestIp(request)
-	if (registrations.blocked(ip)) {
+	if (
+		registrations.blocked(ip) ||
+		(await consumeDurableLimit(`oauth-reg:${ip}`, 10, 60 * 60_000))
+	) {
 		return oauthError(
 			'slow_down',
 			'Too many registrations from this address. Try again later.',

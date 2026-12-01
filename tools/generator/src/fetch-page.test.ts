@@ -59,6 +59,8 @@ describe('isPrivateAddress', () => {
 		expect(isPrivateAddress('172.16.0.1')).toBe(true)
 		expect(isPrivateAddress('100.78.40.61')).toBe(true)
 		expect(isPrivateAddress('::ffff:127.0.0.1')).toBe(true)
+		expect(isPrivateAddress('::ffff:7f00:1')).toBe(true)
+		expect(isPrivateAddress('64:ff9b::127.0.0.1')).toBe(true)
 		expect(isPrivateAddress('fd00::1')).toBe(true)
 		expect(isPrivateAddress('172.32.0.1')).toBe(false)
 		expect(isPrivateAddress('2606:4700::1111')).toBe(false)

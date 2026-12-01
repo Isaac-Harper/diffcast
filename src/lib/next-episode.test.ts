@@ -26,7 +26,9 @@ describe('next episode', () => {
 	})
 
 	it('skips today once the last run has started or the episode exists', () => {
-		const late = new Date('2026-11-19T05:00:00-08:00')
+		const beforeLastRun = new Date('2026-11-19T05:02:00-08:00')
+		expect(nextEpisode(beforeLastRun, LA, EVERY_DAY, null).date).toBe('2026-11-19')
+		const late = new Date('2026-11-19T05:05:00-08:00')
 		expect(nextEpisode(late, LA, EVERY_DAY, null).date).toBe('2026-11-20')
 		const early = new Date('2026-11-19T01:00:00-08:00')
 		expect(nextEpisode(early, LA, EVERY_DAY, '2026-11-19').date).toBe('2026-11-20')

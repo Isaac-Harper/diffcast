@@ -8,12 +8,12 @@ import { useActionState, useState, useSyncExternalStore } from 'react'
 import { DaysField } from '@/app/components/days-field'
 import { FormStatus } from '@/app/components/form-status'
 import { SubmitButton } from '@/app/components/submit-button'
-import { ISO_WEEKDAYS } from '@/lib/schedule'
 import { MAX_INTERESTS_TEXT, MAX_STACK_TEXT } from '@/lib/signup'
 import { startCheckout } from './actions'
 import type { StartResult } from './actions'
 
 const IDLE: StartResult = { status: 'idle', message: '' }
+const DEFAULT_START_DAYS = [1, 2, 3, 4, 5] as const
 
 function subscribeNever(): () => void {
 	return () => undefined
@@ -38,8 +38,8 @@ export function StartForm({ timeZones }: { timeZones: readonly string[] }) {
 					placeholder="Postgres internals, Rust async, the Warriors, Oakland city council"
 				/>
 				<FieldDescription>
-					Teams, places, markets, tools, companies. Your own words are fine. You can edit these
-					later.
+					One per line or comma separated: teams, places, markets, tools, companies. You can edit
+					these later.
 				</FieldDescription>
 			</Field>
 			<Field name="timezone">
@@ -61,8 +61,8 @@ export function StartForm({ timeZones }: { timeZones: readonly string[] }) {
 				<FieldDescription>Episodes arrive early in the morning in this time zone.</FieldDescription>
 			</Field>
 			<DaysField
-				defaultDays={ISO_WEEKDAYS}
-				description="Weekdays are the daily news. Saturday recaps the week, Sunday looks ahead."
+				defaultDays={DEFAULT_START_DAYS}
+				description="Weekdays are the daily news. Turn on Saturday for a weekly recap, Sunday for the week ahead."
 			/>
 			<Field name="stack">
 				<FieldLabel>Your stack (optional)</FieldLabel>

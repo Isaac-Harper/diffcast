@@ -81,8 +81,12 @@ function CardPlaceholder() {
 export default function SignInPage({ searchParams }: PageProps<'/signin'>) {
 	return (
 		<>
-			<SiteHeader />
-			<main className={`${CONTAINER} ${ROW} items-start py-14 sm:py-20`}>
+			<SiteHeader variant="signin" />
+			<main
+				id="content"
+				tabIndex={-1}
+				className={`${CONTAINER} ${ROW} items-start py-14 outline-none sm:py-20`}
+			>
 				<div>
 					<h1 className="text-title font-semibold text-balance">Sign in</h1>
 					<p className="mt-4 max-w-[36ch] text-lg leading-8 text-pretty text-muted">

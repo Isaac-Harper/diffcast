@@ -18,7 +18,7 @@ const SECTIONS = [
 			'What you say you want to hear about: your interests, any takes you add to them, and notes about what you work on.',
 			'The stack you provide. If you paste a file such as a package.json when you sign up, Diffcast keeps that text with your signup and turns it into a list of package names for your episodes.',
 			'Your feedback: whether you listened, whether an episode was useful and any notes you write.',
-			'Work context, if you connect a coding agent: the project alias, package names, topics and one line summary your agent sends. Each entry is kept for 30 days from its last update and then dropped; your agent, or a request to Diffcast, can delete it sooner. Diffcast also keeps which agents you connected and when they were last used, and only hashes of their access tokens.',
+			'Work context, if you connect a coding agent: the project alias, package names, topics and one line summary your agent sends. Each entry is kept for 30 days from its last update and then purged automatically; your agent, or a request to Diffcast, can delete it sooner. Diffcast also keeps which agents you connected and when they were last used, and only hashes of their access tokens.',
 			'Billing references from Stripe: your Stripe customer and subscription ids, the subscription status and when the current period ends. Diffcast never sees or stores your card number.',
 			'Basic delivery records for your private feed, such as when a podcast app last fetched it and which episodes it downloaded.',
 			'Anonymous counts of steps on the site: a view of the home page, a play of the sample episode, a started signup or checkout, a completed payment and an ended subscription. Each count is only the step and the time, with no cookie, address or account attached.',
@@ -29,7 +29,7 @@ const SECTIONS = [
 		paragraphs: [
 			'Episodes are scripted from public sources only, such as news reporting, official announcements and release notes.',
 			'Your interests and takes shape which stories are chosen and how they are argued. A take may be referred to in your own episode, which only you receive.',
-			'Your private project names and client names are never spoken in an episode and never written into its title or show notes. That includes the project names and summaries your agent sends as work context: the writing service sees them only as "private project 1" and similar, and a script that names one fails a check and is rewritten.',
+			'Your private project names and client names are never spoken in an episode and never written into its title or show notes. For agent work context, the research and writing services receive only the packages and topics with project names replaced by "private project 1" and similar; summaries are never sent to them, and a script that names a project or org alias fails a check and is rewritten.',
 			'Diffcast never asks for source code.',
 		],
 	},
@@ -69,7 +69,11 @@ export default function PrivacyPage() {
 	return (
 		<>
 			<SiteHeader />
-			<main className="mx-auto w-full max-w-2xl px-5 py-14 sm:px-8 sm:py-20">
+			<main
+				id="content"
+				tabIndex={-1}
+				className="mx-auto w-full max-w-2xl px-5 py-14 outline-none sm:px-8 sm:py-20"
+			>
 				<p className="font-mono text-sm text-muted">Last updated December 1, 2026</p>
 				<h1 className="mt-3 text-title font-semibold text-balance">Privacy</h1>
 				<p className="mt-5 text-lg leading-8 text-pretty text-muted">

@@ -99,8 +99,12 @@ async function FirstEpisode({ listenerId }: { listenerId: number }) {
 export default function WelcomePage({ searchParams }: PageProps<'/welcome'>) {
 	return (
 		<>
-			<SiteHeader />
-			<main className="mx-auto w-full max-w-2xl px-5 py-14 sm:px-8 sm:py-20">
+			<SiteHeader variant="account" />
+			<main
+				id="content"
+				tabIndex={-1}
+				className="mx-auto w-full max-w-2xl px-5 py-14 outline-none sm:px-8 sm:py-20"
+			>
 				<h1 className="text-title font-semibold text-balance">Welcome to Diffcast</h1>
 				<Suspense fallback={<p className="mt-6 text-muted">Loading…</p>}>
 					<WelcomeView searchParams={searchParams} />

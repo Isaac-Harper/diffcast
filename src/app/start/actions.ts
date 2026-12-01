@@ -9,6 +9,7 @@ import { parseSignupForm, signupAttempts } from '@/lib/signup'
 import { attachCheckoutSession, createSignup, returningCustomer } from '@/lib/store/billing'
 import { recordEvent } from '@/lib/store/events'
 import { findServedListenerByEmail } from '@/lib/store/listeners'
+import { consumeDurableLimit } from '@/lib/store/rate-limit'
 
 export type StartResult = { status: 'idle' | 'error' | 'existing'; message: string }
 
@@ -26,6 +27,9 @@ export async function startCheckout(_previous: StartResult, form: FormData): Pro
 	const parsed = parseSignupForm(form)
 	if (!parsed.ok) return { status: 'error', message: parsed.error }
 	signupAttempts.add(ip)
+	if (await consumeDurableLimit(`signup:${ip}`, 5, 10 * 60_000)) {
+		return { status: 'error', message: 'Too many attempts. Try again in ten minutes.' }
+	}
 	const input = parsed.input
 	if (await findServedListenerByEmail(input.email)) {
 		return {

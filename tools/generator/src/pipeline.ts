@@ -169,7 +169,9 @@ export async function produceEpisode(
 			return rendered
 		})
 		return {
-			mixed: await inStep('mix', () => mixEpisode(directory, episode.turns, clips.files, date)),
+			mixed: await inStep('mix', () =>
+				mixEpisode(directory, episode.turns, clips.files, date, episode.segments)
+			),
 			tts: { costUsd: clips.costUsd },
 		}
 	})()
