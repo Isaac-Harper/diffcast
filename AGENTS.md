@@ -21,7 +21,7 @@ Phase 0 (prototype) deployed 2026-11-16. Spec: `docs/agents/phase0-spec.md`. Web
 - `cacheComponents` is on: anything reading cookies, headers, params or the database renders inside `<Suspense>` (the admin layout wraps every admin page in one).
 - Neon Postgres via `@neondatabase/serverless` (`src/lib/db.ts`, tagged template `sql`, and `transaction([...])` for several statements at once). Dates are selected as `::text`. Migrations are plain SQL in `db/migrations/`, applied by `pnpm db:migrate` (tracked in `schema_migrations`).
 - Private Vercel Blob store for audio. No response or page ever carries a raw Blob URL; listeners get 10 minute signed URLs through the audio route.
-- `@shared/*` aliases `shared/` (the job API contract, `shared/contract.ts`). Root `tsconfig.json` excludes `tools/`, which has its own checks.
+- `@shared/*` aliases `shared/` (the job API contract, `shared/contract.ts`). Root `tsconfig.json` excludes `tools/`, which has its own checks. `shared/package.json` only sets `"type": "module"`, so Node loads `contract.ts` for the generator as ESM without the `MODULE_TYPELESS_PACKAGE_JSON` warning; the root package stays untyped (CommonJS) so Next, ESLint and the `.mjs`/`.mts` configs are untouched.
 - Env vars: `.env.example` lists every one the app reads.
 - Vercel project `diffcast` (`prj_vFI5gJAg6BtIDq0cg8lgcyMoCBAS`) in the personal team `isaacs-projects-b02601f4` (`team_SdyKzz4shtFWP7nhrEYgp8JK`). Git integration: pushing `main` deploys production.
 - Production URL: https://diffcast-fm.vercel.app (diffcast.vercel.app belongs to someone else).
