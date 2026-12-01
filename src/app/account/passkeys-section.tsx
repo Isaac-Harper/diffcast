@@ -71,6 +71,7 @@ export function PasskeysSection({ passkeys }: { passkeys: readonly PasskeySummar
 				setStatus({ kind: 'error', message: 'Passkey setup canceled.' })
 			} else if (error instanceof Error && error.name === 'InvalidStateError') {
 				setStatus({ kind: 'error', message: 'This device already has a passkey saved.' })
+				router.refresh()
 			} else {
 				setStatus({ kind: 'error', message: 'Could not save passkey.' })
 			}

@@ -63,5 +63,5 @@ export async function POST(request: Request): Promise<Response> {
 		backedUp: credentialBackedUp,
 		label,
 	})
-	return Response.json({ id, label }, { headers: { 'cache-control': 'no-store' } })
+	return Response.json({ ok: true, id, label }, { headers: { 'cache-control': 'no-store' } })
 }
