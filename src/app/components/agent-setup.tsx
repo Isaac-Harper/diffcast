@@ -1,5 +1,10 @@
 'use client'
 
+import {
+	SegmentedControl,
+	SegmentedControlIndicator,
+	SegmentedControlItem,
+} from '@ui-sdk/react/segmented-control'
 import { useState } from 'react'
 import { CopyButton } from './copy-button'
 
@@ -40,31 +45,20 @@ export function AgentSetup({ origin }: { origin: string }) {
 
 	return (
 		<div className="space-y-3 text-sm">
-			<div
-				role="tablist"
+			<SegmentedControl
 				aria-label="Agent client"
-				className="inline-flex rounded-control border border-line bg-sunken p-0.5"
+				value={client}
+				onValueChange={(value) => {
+					if (value) setClient(value)
+				}}
 			>
-				{CLIENTS.map((item) => {
-					const selected = client === item.id
-					return (
-						<button
-							key={item.id}
-							type="button"
-							role="tab"
-							aria-selected={selected}
-							onClick={() => setClient(item.id)}
-							className={`cursor-pointer rounded-[4px] px-3 py-1.5 text-xs font-medium select-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg ${
-								selected
-									? 'bg-surface text-fg shadow-xs'
-									: 'text-muted [@media(hover:hover)]:hover:text-fg'
-							}`}
-						>
-							{item.label}
-						</button>
-					)
-				})}
-			</div>
+				<SegmentedControlIndicator />
+				{CLIENTS.map((item) => (
+					<SegmentedControlItem key={item.id} value={item.id}>
+						{item.label}
+					</SegmentedControlItem>
+				))}
+			</SegmentedControl>
 
 			{client === 'claude-code' && (
 				<div className="space-y-2">

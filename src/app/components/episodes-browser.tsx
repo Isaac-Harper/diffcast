@@ -1,5 +1,8 @@
 'use client'
 
+import { Button } from '@ui-sdk/react/button'
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible'
+import { Separator } from '@ui-sdk/react/separator'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import type { FeedEpisode, Listened, Useful } from '@/lib/episode-types'
 import { formatDate, formatMinutes } from '@/lib/format'
@@ -92,7 +95,7 @@ export function EpisodesBrowser({
 	}
 
 	return (
-		<div className="space-y-10">
+		<div className="space-y-8">
 			<article ref={stageRef} id={`episode-${active.id}`} className="scroll-mt-8 space-y-5">
 				<header className="space-y-1.5">
 					<p className="font-mono text-xs text-muted tabular-nums">
@@ -113,74 +116,72 @@ export function EpisodesBrowser({
 					segments={active.segments}
 				/>
 
-				<div className="border-t border-line pt-4">
-					<button
-						type="button"
-						aria-expanded={feedbackOpen}
-						onClick={() => setFeedbackState({ episodeId: active.id, open: !feedbackOpen })}
-						className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-3 text-left text-sm select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
-					>
-						<span className={activeFeedback ? 'font-medium text-fg' : 'text-muted'}>
+				<Separator decorative />
+
+				<Collapsible
+					open={feedbackOpen}
+					onOpenChange={(open) => setFeedbackState({ episodeId: active.id, open })}
+				>
+					<CollapsibleTrigger data-row="">
+						<span className={activeFeedback ? 'font-medium text-fg' : 'font-normal text-muted'}>
 							{feedbackSummary(activeFeedback)}
 						</span>
-						<span className="font-mono text-xs text-muted">
-							{feedbackOpen ? 'Close' : activeFeedback ? 'Edit' : 'Open'}
-						</span>
-					</button>
-					{feedbackOpen && (
-						<div className="pt-4">
-							<FeedbackForm
-								key={active.id}
-								action={feedbackAction}
-								hidden={feedbackHidden}
-								episodeId={active.id}
-								episodeDate={formatDate(active.published_on)}
-								current={activeFeedback}
-								borderless
-							/>
-						</div>
-					)}
-				</div>
+					</CollapsibleTrigger>
+					<CollapsiblePanel className="pt-4">
+						<FeedbackForm
+							key={active.id}
+							action={feedbackAction}
+							hidden={feedbackHidden}
+							episodeId={active.id}
+							episodeDate={formatDate(active.published_on)}
+							current={activeFeedback}
+							borderless
+						/>
+					</CollapsiblePanel>
+				</Collapsible>
 			</article>
 
 			{episodes.length > 1 && (
-				<section aria-labelledby="archive-heading" className="space-y-3 border-t border-line pt-7">
-					<h3 id="archive-heading" className="font-mono text-xs text-muted">
-						All episodes
-					</h3>
-					<ul className="divide-y divide-line border-t border-line">
-						{episodes.map((episode) => {
-							const isCurrent = episode.id === active.id
-							return (
-								<li key={episode.id}>
-									<button
-										type="button"
-										aria-current={isCurrent ? 'true' : undefined}
-										onClick={() => chooseEpisode(episode.id)}
-										className={`flex min-h-12 w-full cursor-pointer items-baseline justify-between gap-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-fg ${
-											isCurrent
-												? 'font-medium text-fg'
-												: 'text-muted [@media(hover:hover)]:hover:text-fg'
-										}`}
-									>
-										<span className="flex min-w-0 items-baseline gap-2.5">
-											<span
-												aria-hidden="true"
-												className={`inline-block size-1.5 shrink-0 translate-y-[-1px] rounded-full ${
-													isCurrent ? 'bg-fg' : 'bg-transparent'
-												}`}
-											/>
-											<span className="truncate text-sm">{episode.title}</span>
-										</span>
-										<span className="shrink-0 font-mono text-xs text-muted tabular-nums">
-											{formatDate(episode.published_on)} · {formatMinutes(episode.duration_seconds)}
-										</span>
-									</button>
-								</li>
-							)
-						})}
-					</ul>
-				</section>
+				<>
+					<Separator decorative />
+					<section aria-labelledby="archive-heading" className="space-y-3">
+						<h3 id="archive-heading" className="font-mono text-xs text-muted">
+							All episodes
+						</h3>
+						<ul className="divide-y divide-line border-t border-line">
+							{episodes.map((episode) => {
+								const isCurrent = episode.id === active.id
+								return (
+									<li key={episode.id}>
+										<Button
+											type="button"
+											data-row=""
+											aria-current={isCurrent ? 'true' : undefined}
+											onClick={() => chooseEpisode(episode.id)}
+											className={`min-h-12 gap-4 py-3 ${
+												isCurrent ? 'font-medium text-fg' : 'text-muted'
+											}`}
+										>
+											<span className="flex min-w-0 items-baseline gap-2.5">
+												<span
+													aria-hidden="true"
+													className={`inline-block size-1.5 shrink-0 translate-y-[-1px] rounded-full ${
+														isCurrent ? 'bg-fg' : 'bg-transparent'
+													}`}
+												/>
+												<span className="truncate text-sm">{episode.title}</span>
+											</span>
+											<span className="shrink-0 font-mono text-xs text-muted tabular-nums">
+												{formatDate(episode.published_on)} ·{' '}
+												{formatMinutes(episode.duration_seconds)}
+											</span>
+										</Button>
+									</li>
+								)
+							})}
+						</ul>
+					</section>
+				</>
 			)}
 		</div>
 	)

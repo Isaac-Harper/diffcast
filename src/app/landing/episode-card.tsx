@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@ui-sdk/react/button'
 import { useState } from 'react'
 import { formatClock } from '../components/audio-player'
 import { COLUMNS } from '../components/site-chrome'
@@ -62,14 +63,15 @@ export function EpisodeCard({ card }: { card: EpisodeCardData }) {
 								<div className="flex items-baseline gap-2 lg:flex-col lg:gap-1">
 									<span className="font-mono text-xs leading-6 text-muted">{note.kind}</span>
 									{playable && start !== null && (
-										<button
+										<Button
 											type="button"
+											data-size="xs"
 											onClick={() => handleSeek(start)}
 											aria-label={`Jump to ${note.heading} at ${formatClock(start)}`}
-											className="w-fit cursor-pointer rounded-control border border-line bg-sunken px-1.5 py-0.5 font-mono text-xs text-muted tabular-nums transition-colors hover:border-edge hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+											className="w-fit border-line bg-sunken font-mono text-muted tabular-nums hover:border-edge hover:text-fg"
 										>
 											{formatClock(start)}
-										</button>
+										</Button>
 									)}
 								</div>
 								<div className="space-y-1.5">

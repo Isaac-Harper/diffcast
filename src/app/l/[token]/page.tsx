@@ -1,7 +1,9 @@
+import { Separator } from '@ui-sdk/react/separator'
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
+import { CollapsibleSection } from '@/app/components/collapsible-section'
 import { CopyButton } from '@/app/components/copy-button'
 import { EpisodesBrowser } from '@/app/components/episodes-browser'
 import type { EpisodeFeedbackSnapshot } from '@/app/components/episodes-browser'
@@ -72,7 +74,7 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 	)
 
 	const settingsPanel = (
-		<div className="space-y-9">
+		<div className="space-y-7">
 			<section className="space-y-3" aria-labelledby="days-heading">
 				<h2 id="days-heading" className="text-base font-semibold">
 					Delivery days
@@ -80,10 +82,9 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 				<DaysForm action={saveMyDays} hidden={{ token }} days={listener.days} hideLabel />
 			</section>
 
-			<section
-				className="space-y-3 border-t border-line pt-7 text-sm"
-				aria-labelledby="feed-heading"
-			>
+			<Separator decorative />
+
+			<section className="space-y-3 text-sm" aria-labelledby="feed-heading">
 				<h2 id="feed-heading" className="text-base font-semibold">
 					Podcast app feed
 				</h2>
@@ -97,32 +98,21 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 				</p>
 			</section>
 
-			<section
-				className="space-y-2 border-t border-line pt-7"
-				aria-labelledby="account-link-heading"
-			>
+			<Separator decorative />
+
+			<section className="space-y-2" aria-labelledby="account-link-heading">
 				<h2 id="account-link-heading" className="text-base font-semibold">
 					Full account
 				</h2>
 				<SignInLinkForm token={token} />
 			</section>
 
-			<section className="border-t border-line pt-7" aria-labelledby="send-feedback-heading">
-				<details className="group">
-					<summary
-						id="send-feedback-heading"
-						className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium select-none [&::-webkit-details-marker]:hidden"
-					>
-						<span>Send feedback to Diffcast</span>
-						<span className="font-mono text-xs font-normal text-muted group-open:hidden">Open</span>
-						<span className="hidden font-mono text-xs font-normal text-muted group-open:inline">
-							Close
-						</span>
-					</summary>
-					<div className="pt-4">
-						<ProductFeedbackForm action={sendMyFeedback} hidden={{ token }} />
-					</div>
-				</details>
+			<Separator decorative />
+
+			<section aria-labelledby="send-feedback-heading">
+				<CollapsibleSection trigger="Send feedback to Diffcast" triggerId="send-feedback-heading">
+					<ProductFeedbackForm action={sendMyFeedback} hidden={{ token }} />
+				</CollapsibleSection>
 			</section>
 		</div>
 	)

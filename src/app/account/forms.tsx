@@ -1,8 +1,10 @@
 'use client'
 
 import { Checkbox, CheckboxIndicator } from '@ui-sdk/react/checkbox'
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible'
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
+import { Separator } from '@ui-sdk/react/separator'
 import { Textarea } from '@ui-sdk/react/textarea'
 import { useActionState, useState } from 'react'
 import { FeedLinks } from '@/app/components/feed-links'
@@ -32,7 +34,6 @@ export function ProfileForm({
 }) {
 	const [result, action] = useActionState(saveAccountProfile, IDLE)
 	const [stack, setStack] = useState(stackLines)
-	const [stackOpen, setStackOpen] = useState(false)
 	const packageCount = countNonEmptyLines(stack)
 
 	return (
@@ -60,13 +61,10 @@ export function ProfileForm({
 				<FieldDescription>Steers story choice. Never read out.</FieldDescription>
 			</Field>
 
-			<div className="border-t border-line pt-3">
-				<button
-					type="button"
-					aria-expanded={stackOpen}
-					onClick={() => setStackOpen((open) => !open)}
-					className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-3 text-left text-sm select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
-				>
+			<Separator decorative />
+
+			<Collapsible>
+				<CollapsibleTrigger data-row="">
 					<span className="font-medium">
 						Tracked stack
 						<span className="ml-2 font-mono text-xs font-normal text-muted tabular-nums">
@@ -75,29 +73,24 @@ export function ProfileForm({
 								: `${packageCount} ${packageCount === 1 ? 'package' : 'packages'}`}
 						</span>
 					</span>
-					<span className="font-mono text-xs text-muted">{stackOpen ? 'Hide' : 'Edit'}</span>
-				</button>
-				{stackOpen ? (
-					<div className="pt-2">
-						<Field name="stack">
-							<FieldLabel className="sr-only">Your stack</FieldLabel>
-							<Textarea
-								rows={6}
-								spellCheck={false}
-								value={stack}
-								onChange={(event) => setStack(event.target.value)}
-								className="font-mono text-base sm:text-sm"
-								placeholder="Paste package.json, requirements.txt, pyproject.toml, Cargo.toml, go.mod, a Gemfile, or one package per line"
-							/>
-							<FieldDescription>
-								Episodes add a segment on days one of your packages ships a release.
-							</FieldDescription>
-						</Field>
-					</div>
-				) : (
-					<input type="hidden" name="stack" value={stack} />
-				)}
-			</div>
+				</CollapsibleTrigger>
+				<CollapsiblePanel keepMounted className="pt-2">
+					<Field name="stack">
+						<FieldLabel className="sr-only">Your stack</FieldLabel>
+						<Textarea
+							rows={6}
+							spellCheck={false}
+							value={stack}
+							onChange={(event) => setStack(event.target.value)}
+							className="font-mono text-base sm:text-sm"
+							placeholder="Paste package.json, requirements.txt, pyproject.toml, Cargo.toml, go.mod, a Gemfile, or one package per line"
+						/>
+						<FieldDescription>
+							Episodes add a segment on days one of your packages ships a release.
+						</FieldDescription>
+					</Field>
+				</CollapsiblePanel>
+			</Collapsible>
 
 			<div className="flex flex-wrap items-center gap-3">
 				<SubmitButton variant="solid">Save</SubmitButton>

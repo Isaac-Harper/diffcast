@@ -1,3 +1,4 @@
+import { Button } from '@ui-sdk/react/button'
 import type { Segment } from '@shared/contract'
 import { formatClock } from './audio-player'
 
@@ -16,14 +17,15 @@ export function SegmentList({
 					<li key={segment.heading}>
 						<div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
 							{onSeek && start !== undefined && (
-								<button
+								<Button
 									type="button"
+									data-size="xs"
 									onClick={() => onSeek(start)}
 									aria-label={`Jump to ${segment.heading} at ${formatClock(start)}`}
-									className="cursor-pointer rounded-control border border-line bg-sunken px-1.5 py-0.5 font-mono text-xs text-muted tabular-nums transition-colors hover:border-edge hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+									className="border-line bg-sunken font-mono text-muted tabular-nums hover:border-edge hover:text-fg"
 								>
 									{formatClock(start)}
-								</button>
+								</Button>
 							)}
 							<p className="font-medium">{segment.heading}</p>
 						</div>

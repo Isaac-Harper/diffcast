@@ -5,6 +5,8 @@ import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/brow
 import { Button } from '@ui-sdk/react/button'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
+import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from '@ui-sdk/react/otp-input'
+import { Separator } from '@ui-sdk/react/separator'
 import { useActionState, useEffect, useState, useSyncExternalStore } from 'react'
 import { FormStatus } from '@/app/components/form-status'
 import { SubmitButton } from '@/app/components/submit-button'
@@ -91,16 +93,27 @@ export function SignInForm({ next }: { next: string | null }) {
 					{next && <input type="hidden" name="next" value={next} />}
 					<Field name="code">
 						<FieldLabel>6-digit code</FieldLabel>
-						<Input
-							type="text"
-							inputMode="numeric"
+						<OTPInput
+							name="code"
+							maxLength={6}
+							pattern="digits"
 							autoComplete="one-time-code"
-							pattern="[0-9\s-]{6,8}"
-							maxLength={7}
 							required
-							placeholder="000 000"
-							className="font-mono text-base tracking-[0.2em] tabular-nums"
-						/>
+							autoFocus
+							aria-label="6-digit sign in code"
+						>
+							<OTPInputGroup>
+								<OTPInputSlot index={0} />
+								<OTPInputSlot index={1} />
+								<OTPInputSlot index={2} />
+							</OTPInputGroup>
+							<OTPInputSeparator>-</OTPInputSeparator>
+							<OTPInputGroup>
+								<OTPInputSlot index={3} />
+								<OTPInputSlot index={4} />
+								<OTPInputSlot index={5} />
+							</OTPInputGroup>
+						</OTPInput>
 					</Field>
 					<div className="flex flex-wrap items-center gap-3">
 						<SubmitButton variant="solid">Sign in</SubmitButton>
@@ -108,7 +121,9 @@ export function SignInForm({ next }: { next: string | null }) {
 					</div>
 				</form>
 
-				<div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4 text-sm">
+				<Separator decorative />
+
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
 					<form
 						action={sendAction}
 						onSubmit={() => {
@@ -122,13 +137,9 @@ export function SignInForm({ next }: { next: string | null }) {
 							{cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
 						</Button>
 					</form>
-					<button
-						type="button"
-						onClick={() => setEditingEmail(true)}
-						className="cursor-pointer text-sm text-muted underline underline-offset-4 hover:text-fg"
-					>
+					<Button type="button" data-variant="quiet" onClick={() => setEditingEmail(true)}>
 						Use a different email
-					</button>
+					</Button>
 				</div>
 			</div>
 		)
@@ -164,17 +175,20 @@ export function SignInForm({ next }: { next: string | null }) {
 			</form>
 
 			{passkeySupported && (
-				<div className="space-y-2 border-t border-line pt-4">
-					<Button
-						type="button"
-						disabled={passkeyBusy}
-						onClick={handlePasskeySignIn}
-						className="w-full"
-					>
-						{passkeyBusy ? 'Checking passkey…' : 'Sign in with a passkey'}
-					</Button>
-					{passkeyError && <FormStatus status="error" message={passkeyError} />}
-				</div>
+				<>
+					<Separator decorative />
+					<div className="space-y-2">
+						<Button
+							type="button"
+							disabled={passkeyBusy}
+							onClick={handlePasskeySignIn}
+							className="w-full"
+						>
+							{passkeyBusy ? 'Checking passkey…' : 'Sign in with a passkey'}
+						</Button>
+						{passkeyError && <FormStatus status="error" message={passkeyError} />}
+					</div>
+				</>
 			)}
 		</div>
 	)

@@ -1,5 +1,7 @@
+import { Separator } from '@ui-sdk/react/separator'
 import Link from 'next/link'
 import { AgentSetup } from '@/app/components/agent-setup'
+import { CollapsibleSection } from '@/app/components/collapsible-section'
 import { ConfirmAction } from '@/app/components/confirm-action'
 import { EpisodesBrowser } from '@/app/components/episodes-browser'
 import type { EpisodeFeedbackSnapshot } from '@/app/components/episodes-browser'
@@ -100,7 +102,7 @@ export function AccountView({
 	)
 
 	const agentsPanel = (
-		<div className="space-y-8">
+		<div className="space-y-7">
 			<section className="space-y-3" aria-labelledby="agents-heading">
 				<h2 id="agents-heading" className="text-base font-semibold">
 					Connected
@@ -133,7 +135,9 @@ export function AccountView({
 				)}
 			</section>
 
-			<section className="space-y-3 border-t border-line pt-7" aria-labelledby="connect-heading">
+			<Separator decorative />
+
+			<section className="space-y-3" aria-labelledby="connect-heading">
 				<div className="space-y-1">
 					<h2 id="connect-heading" className="text-base font-semibold">
 						Connect an agent
@@ -151,7 +155,7 @@ export function AccountView({
 	)
 
 	const settingsPanel = (
-		<div className="space-y-9">
+		<div className="space-y-7">
 			<section className="space-y-3" aria-labelledby="days-heading">
 				<h2 id="days-heading" className="text-base font-semibold">
 					Delivery days
@@ -159,7 +163,9 @@ export function AccountView({
 				<DaysForm action={saveAccountDays} days={listener.days} hideLabel />
 			</section>
 
-			<section className="space-y-3 border-t border-line pt-7" aria-labelledby="profile-heading">
+			<Separator decorative />
+
+			<section className="space-y-3" aria-labelledby="profile-heading">
 				<h2 id="profile-heading" className="text-base font-semibold">
 					Profile and stack
 				</h2>
@@ -171,7 +177,9 @@ export function AccountView({
 				/>
 			</section>
 
-			<section className="space-y-3 border-t border-line pt-7" aria-labelledby="feed-heading">
+			<Separator decorative />
+
+			<section className="space-y-3" aria-labelledby="feed-heading">
 				<div className="space-y-1">
 					<h2 id="feed-heading" className="text-base font-semibold">
 						Private feed link
@@ -183,7 +191,9 @@ export function AccountView({
 				<NewFeedLink />
 			</section>
 
-			<section className="space-y-4 border-t border-line pt-7" aria-labelledby="security-heading">
+			<Separator decorative />
+
+			<section className="space-y-4" aria-labelledby="security-heading">
 				<div className="space-y-1">
 					<h2 id="security-heading" className="text-base font-semibold">
 						Passkeys and sign in
@@ -193,7 +203,8 @@ export function AccountView({
 					</p>
 				</div>
 				<PasskeysSection passkeys={passkeys} />
-				<div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+				<Separator decorative />
+				<div className="flex flex-wrap items-center gap-3">
 					<form action={signOut}>
 						<SubmitButton variant="quiet">Sign out</SubmitButton>
 					</form>
@@ -203,7 +214,9 @@ export function AccountView({
 				</div>
 			</section>
 
-			<section className="space-y-3 border-t border-line pt-7" aria-labelledby="plan-heading">
+			<Separator decorative />
+
+			<section className="space-y-3" aria-labelledby="plan-heading">
 				<h2 id="plan-heading" className="text-base font-semibold">
 					Billing
 				</h2>
@@ -236,22 +249,12 @@ export function AccountView({
 				</div>
 			</section>
 
-			<section className="border-t border-line pt-7" aria-labelledby="send-feedback-heading">
-				<details className="group">
-					<summary
-						id="send-feedback-heading"
-						className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium select-none [&::-webkit-details-marker]:hidden"
-					>
-						<span>Send feedback to Diffcast</span>
-						<span className="font-mono text-xs font-normal text-muted group-open:hidden">Open</span>
-						<span className="hidden font-mono text-xs font-normal text-muted group-open:inline">
-							Close
-						</span>
-					</summary>
-					<div className="pt-4">
-						<ProductFeedbackForm action={sendAccountFeedback} />
-					</div>
-				</details>
+			<Separator decorative />
+
+			<section aria-labelledby="send-feedback-heading">
+				<CollapsibleSection trigger="Send feedback to Diffcast" triggerId="send-feedback-heading">
+					<ProductFeedbackForm action={sendAccountFeedback} />
+				</CollapsibleSection>
 			</section>
 		</div>
 	)

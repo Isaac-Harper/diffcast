@@ -205,11 +205,12 @@ export function InterestsEditor({
 												</Switch>
 												<span className="sr-only">Include {name}</span>
 											</label>
-											<button
+											<Button
 												type="button"
+												data-row=""
 												onClick={() => setExpandedKey(row.key)}
 												aria-expanded={false}
-												className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 py-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+												className="min-w-0 flex-1 gap-3 py-1"
 											>
 												<span className="min-w-0 flex-1">
 													<span
@@ -224,7 +225,7 @@ export function InterestsEditor({
 													)}
 												</span>
 												<span className="shrink-0 font-mono text-xs text-muted">Edit</span>
-											</button>
+											</Button>
 										</div>
 									)}
 								</li>
