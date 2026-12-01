@@ -10,6 +10,7 @@ import {
 } from '@ui-sdk/react/slider'
 import type { SliderValueChangeDetails } from '@ui-sdk/react/slider'
 import { useRef, useState } from 'react'
+import { recordBrowserEvent } from '@/app/components/browser-events'
 
 type Status = 'ready' | 'loading' | 'failed'
 
@@ -33,6 +34,7 @@ function spoken(seconds: number): string {
 
 export function SamplePlayer({ src, durationSeconds }: { src: string; durationSeconds: number }) {
 	const audio = useRef<HTMLAudioElement>(null)
+	const playRecorded = useRef(false)
 	const dragging = useRef(false)
 	const pendingSeek = useRef<number | null>(null)
 	const [playing, setPlaying] = useState(false)
@@ -91,7 +93,12 @@ export function SamplePlayer({ src, durationSeconds }: { src: string; durationSe
 				ref={audio}
 				preload="none"
 				src={src}
-				onPlay={() => setPlaying(true)}
+				onPlay={() => {
+					setPlaying(true)
+					if (playRecorded.current) return
+					playRecorded.current = true
+					recordBrowserEvent('sample_play')
+				}}
 				onPause={() => setPlaying(false)}
 				onWaiting={() => setStatus('loading')}
 				onPlaying={() => setStatus('ready')}

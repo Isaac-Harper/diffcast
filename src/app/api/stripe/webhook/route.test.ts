@@ -26,6 +26,7 @@ interface FakeSubscription {
 
 const state = vi.hoisted(() => ({
 	events: new Set<string>(),
+	recorded: [] as string[],
 	signups: new Map<
 		string,
 		{
@@ -95,6 +96,12 @@ vi.mock('@/lib/store/feed-tokens', () => ({
 	revokeFeedToken: async (id: number) => {
 		const token = state.tokens[id - 1]
 		if (token) token.revoked = true
+	},
+}))
+
+vi.mock('@/lib/store/events', () => ({
+	recordEvent: async (kind: string) => {
+		state.recorded.push(kind)
 	},
 }))
 
@@ -213,6 +220,7 @@ async function send(request: Request) {
 
 beforeEach(() => {
 	state.events = new Set()
+	state.recorded = []
 	state.listeners = []
 	state.tokens = []
 	state.taggedCustomers = []
@@ -375,6 +383,7 @@ describe('stripe webhook', () => {
 			signed(event('customer.subscription.updated', { id: 'sub_one', object: 'subscription' }))
 		)
 		expect(state.mailer.sent).toHaveLength(2)
+		expect(state.recorded).toEqual(['cancel'])
 	})
 
 	it('records a cancel at period end without ending service or emailing', async () => {

@@ -15,6 +15,7 @@ import {
 } from '../store/billing'
 import type { SubscriptionState } from '../store/billing'
 import { latestEpisodeDate } from '../store/episodes'
+import { recordEvent } from '../store/events'
 import { addFeedToken, revokeFeedToken } from '../store/feed-tokens'
 import { PROJECT_METADATA, stripe } from './stripe'
 
@@ -107,6 +108,7 @@ async function refreshSubscription(subscriptionId: string): Promise<EventOutcome
 	if ((await listenerForSubscription(subscriptionId)) === null) return 'ignored'
 	const change = await syncSubscription(await retrieveSubscription(subscriptionId))
 	if (!change) return 'ignored'
+	if (change.serviceEnded) await recordEvent('cancel')
 	if (change.serviceEnded && change.email) {
 		await currentMailer().send(subscriptionEndedEmail({ to: change.email }))
 	}

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { RecordOnView } from './components/browser-events'
 import { SiteFooter, SiteHeader } from './components/site-chrome'
 import { Faq } from './landing/faq'
 import { Hero } from './landing/hero'
@@ -14,6 +15,7 @@ export default function Home() {
 				<Faq />
 			</main>
 			<SiteFooter />
+			<RecordOnView kind="landing_view" />
 		</>
 	)
 }
