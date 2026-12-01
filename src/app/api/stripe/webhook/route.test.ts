@@ -14,7 +14,7 @@ interface FakeListener {
 	status: string
 	periodEnd: Date | null
 	cancelAt: Date | null
-	topicsSeeded: readonly string[]
+	interestsSeeded: number
 }
 
 interface FakeSubscription {
@@ -32,7 +32,6 @@ const state = vi.hoisted(() => ({
 			id: number
 			email: string
 			timezone: string
-			topics: string[]
 			interests_text: string
 			stack_text: string
 			days: number[]
@@ -114,7 +113,7 @@ vi.mock('@/lib/store/billing', () => ({
 		email: string
 		timezone: string
 		days: number[]
-		topics: readonly string[]
+		interests: string[]
 		customerId: string
 		subscription: { subscriptionId: string; status: string; periodEnd: Date | null }
 	}) => {
@@ -129,7 +128,7 @@ vi.mock('@/lib/store/billing', () => ({
 				status: input.subscription.status,
 				periodEnd: input.subscription.periodEnd,
 				cancelAt: null,
-				topicsSeeded: input.topics,
+				interestsSeeded: input.interests.length,
 			}
 			state.listeners.push(listener)
 		}
@@ -226,7 +225,6 @@ beforeEach(() => {
 				id: 1,
 				email: 'ana.lopez@example.com',
 				timezone: 'Europe/Berlin',
-				topics: ['Rust', 'Databases'],
 				interests_text: 'Rust',
 				stack_text: 'npm:next',
 				days: [1, 2, 3, 4, 5, 6, 7],
@@ -268,7 +266,6 @@ describe('stripe webhook', () => {
 				subscriptionId: 'sub_one',
 				status: 'active',
 				periodEnd: new Date(PERIOD_END * 1000),
-				topicsSeeded: ['Rust', 'Databases'],
 			},
 		])
 		expect(state.tokens).toEqual([{ listenerId: 1, label: 'Welcome email', revoked: false }])
@@ -277,17 +274,9 @@ describe('stripe webhook', () => {
 		expect(state.mailer.sent[0]?.to).toBe('ana.lopez@example.com')
 		expect(state.mailer.sent[0]?.text).toMatch(/https:\/\/diffcast\.fm\/api\/feed\/[0-9a-f]{64}/)
 		expect(state.mailer.sent[0]?.text).toMatch(
-			/Your first episode: (Today|Tomorrow), \w+day, \w+ \d+, by 6:00 AM GMT\+1 \(/
+			/First episode: (Today|Tomorrow), \w+day, \w+ \d+, by 6:00 AM GMT\+1 \(/
 		)
 		expect(state.signups.get('cs_test_one')?.completed_at).toBe('now')
-	})
-
-	it('seeds the default topics for a signup saved before topics existed', async () => {
-		const signup = state.signups.get('cs_test_one')
-		if (!signup) throw new Error('fixture missing')
-		signup.topics = []
-		await send(signed(event('checkout.session.completed', checkoutSession())))
-		expect(state.listeners[0]?.topicsSeeded).toHaveLength(6)
 	})
 
 	it('answers a duplicate event with 200 and does nothing again', async () => {

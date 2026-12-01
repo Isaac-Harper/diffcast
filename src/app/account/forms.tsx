@@ -46,9 +46,7 @@ export function ProfileForm({
 			<Field name="focus">
 				<FieldLabel>What you work on</FieldLabel>
 				<Textarea rows={3} maxLength={2000} defaultValue={focus} />
-				<FieldDescription>
-					In your own words. It steers story choice and is never read out.
-				</FieldDescription>
+				<FieldDescription>Steers story choice. Never read out.</FieldDescription>
 			</Field>
 			<Field name="stack">
 				<FieldLabel>Your stack</FieldLabel>

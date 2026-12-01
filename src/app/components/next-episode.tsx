@@ -20,8 +20,8 @@ export async function NextEpisode({
 	if (!isServed(listener)) {
 		return (
 			<p className="text-sm text-del">
-				New episodes are paused until your plan is active. Your topics, stack and past episodes are
-				kept.
+				New episodes are paused until your plan is active. Your interests, stack and past episodes
+				are kept.
 			</p>
 		)
 	}
@@ -38,19 +38,19 @@ export async function NextEpisode({
 	)
 }
 
-export function TopicChips({ topics }: { topics: readonly string[] }) {
-	if (topics.length === 0) {
+export function InterestChips({ interests }: { interests: readonly string[] }) {
+	if (interests.length === 0) {
 		return (
 			<p className="text-muted">
-				Every topic is paused, so episodes cover general tech and AI news for developers.
+				Every interest is paused, so episodes cover the day&apos;s biggest general news.
 			</p>
 		)
 	}
 	return (
 		<>
-			<p className="text-muted">It covers</p>
+			<p className="text-muted">Interests</p>
 			<ul className="flex flex-wrap gap-2">
-				{topics.map((topic) => (
+				{interests.map((topic) => (
 					<li
 						key={topic}
 						className="rounded-control border border-line bg-sunken px-2.5 py-1 font-mono text-xs"

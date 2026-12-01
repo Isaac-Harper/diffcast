@@ -2,7 +2,7 @@ import type Stripe from 'stripe'
 import { currentMailer } from '../email/resend-mailer'
 import { subscriptionEndedEmail, welcomeEmail } from '../email/templates'
 import { feedUrl, hashFeedToken, listenerPageUrl, newFeedToken } from '../feed-tokens'
-import { DEFAULT_INTERESTS } from '../interests'
+import { interestsFromText } from '../interests'
 import { describeNextEpisode, nextEpisode } from '../next-episode'
 import { nameFromEmail } from '../signup'
 import { parseStack } from '../stack-parser'
@@ -70,8 +70,7 @@ async function completeCheckout(
 		name: nameFromEmail(signup.email),
 		email: signup.email,
 		timezone: signup.timezone,
-		focus: signup.interests_text,
-		topics: signup.topics.length > 0 ? signup.topics : DEFAULT_INTERESTS,
+		interests: interestsFromText(signup.interests_text),
 		stack: stack.dependencies,
 		days: signup.days,
 		customerId,

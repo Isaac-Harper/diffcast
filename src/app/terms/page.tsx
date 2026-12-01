@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { CONTACT_EMAIL, SELLER_NAME } from '@/lib/site'
 import { SiteFooter, SiteHeader } from '../components/site-chrome'
 
@@ -20,7 +19,7 @@ const SECTIONS = [
 	{
 		heading: 'The subscription',
 		paragraphs: [
-			'Diffcast Standard is a monthly subscription at $25 a month. You are charged when you subscribe and again on the same day each month until you cancel. Payments are processed by Stripe.',
+			'Diffcast is a monthly subscription at $25 a month. You are charged when you subscribe and again on the same day each month until you cancel. Payments are processed by Stripe.',
 			'Each subscription is for one person. Your feed link is personal; sharing it is like sharing a password.',
 		],
 	},
@@ -34,13 +33,13 @@ const SECTIONS = [
 	{
 		heading: 'Refunds',
 		paragraphs: [
-			`If Diffcast is not for you, ask within 7 days of your first charge and we refund it in full. Write to ${CONTACT_EMAIL} from the email you subscribed with. Later charges are not refunded, but you can cancel before the next one.`,
+			`If Diffcast is not for you, ask within 7 days of your first charge and ${SELLER_NAME} refunds it in full. Write to ${CONTACT_EMAIL} from the email you subscribed with. Later charges are not refunded, but you can cancel before the next one.`,
 		],
 	},
 	{
 		heading: 'What an episode is',
 		paragraphs: [
-			'Episodes are written and voiced by AI from public sources such as reporting, announcements, release notes, changelogs and security advisories. Every segment lists its sources in the show notes.',
+			'Episodes are written and voiced by AI from public sources such as news reporting, official announcements and release notes. Every segment lists its sources in the show notes.',
 			'An episode can contain mistakes, leave things out or describe a story imperfectly. Check the sources before acting on anything you hear.',
 			'Episodes are news and commentary, not professional advice: not legal, financial, security or medical advice.',
 		],
@@ -48,7 +47,7 @@ const SECTIONS = [
 	{
 		heading: 'Changes',
 		paragraphs: [
-			'If the price or these terms change, we email you before the change applies to your next charge, so you can cancel first.',
+			`If the price or these terms change, ${SELLER_NAME} emails you before the change applies to your next charge, so you can cancel first.`,
 		],
 	},
 ] as const
@@ -58,7 +57,7 @@ export default function TermsPage() {
 		<>
 			<SiteHeader />
 			<main className="mx-auto w-full max-w-2xl px-5 py-14 sm:px-8 sm:py-20">
-				<p className="font-mono text-sm text-muted">Last updated November 16, 2026</p>
+				<p className="font-mono text-sm text-muted">Last updated November 30, 2026</p>
 				<h1 className="mt-3 text-title font-semibold text-balance">Terms</h1>
 				<p className="mt-5 text-lg leading-8 text-pretty text-muted">
 					The short version: $25 a month, cancel any time and keep listening until the end of the
@@ -74,11 +73,6 @@ export default function TermsPage() {
 						</div>
 					</section>
 				))}
-				<p className="mt-14 border-t border-line pt-6">
-					<Link href="/" className="font-medium">
-						Back to Diffcast
-					</Link>
-				</p>
 			</main>
 			<SiteFooter />
 		</>

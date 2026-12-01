@@ -26,7 +26,7 @@ export function IssueToken({ listenerId }: { listenerId: number }) {
 				<div className="card space-y-3 border-warn-line bg-warn-soft">
 					<p className="text-sm">Shown once. Copy both now.</p>
 					<UrlRow label="Feed URL" value={result.feedUrl} />
-					<UrlRow label="Listener page" value={result.pageUrl} />
+					<UrlRow label="Your episodes" value={result.pageUrl} />
 				</div>
 			)}
 		</div>

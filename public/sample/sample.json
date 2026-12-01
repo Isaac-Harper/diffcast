@@ -1,0 +1,59 @@
+{
+	"title": "Agents get retries, security reports pile up, Warriors win",
+	"summary": "Databricks tests coding agents with retries and finds rankings flip, which challenges the idea that agents already write most production code. GitHub reports an eightfold jump in private vulnerability reports. Also: a Warriors buzzer beater, Oakland's $30 minimum wage vote, and a week of rate decisions.",
+	"publishedOn": "2026-11-30",
+	"durationSeconds": 573,
+	"audioBytes": 6871367,
+	"segments": [
+		{
+			"kind": "challenge",
+			"heading": "Retries change the coding agent leaderboard",
+			"sources": [
+				{
+					"title": "One Attempt Isn’t Enough: Letting Coding Agents Try Again Changes the Leaderboard",
+					"url": "https://daily.dev/posts/one-attempt-isn-t-enough-letting-coding-agents-try-again-changes-the-leaderboard-pepuupepx"
+				}
+			]
+		},
+		{
+			"kind": "news",
+			"heading": "Vulnerability reports surge past maintainers",
+			"sources": [
+				{
+					"title": "Private vulnerability reporting is reshaping open source security on GitHub",
+					"url": "https://github.blog/security/vulnerability-research/private-vulnerability-reporting-is-reshaping-open-source-security-on-github/"
+				}
+			]
+		},
+		{
+			"kind": "news",
+			"heading": "Warriors win at the buzzer",
+			"sources": [
+				{
+					"title": "Warriors 105-103 Clippers (30 Nov, 2026) Game Recap - ESPN (UK)",
+					"url": "https://www.espn.co.uk/nba/recap?gameId=401910059"
+				}
+			]
+		},
+		{
+			"kind": "news",
+			"heading": "Oakland council weighs $30 minimum wage",
+			"sources": [
+				{
+					"title": "Oakland City Council to vote on $30 minimum wage",
+					"url": "https://www.kalw.org/bay-area-news/2026-11-30/oakland-city-council-to-vote-on-30-minimum-wage"
+				}
+			]
+		},
+		{
+			"kind": "watch",
+			"heading": "Rate hikes priced in, jobs report Friday",
+			"sources": [
+				{
+					"title": "Drivers for the Week of November 30, 2026",
+					"url": "https://www.bbh.com/us/en/insights/blog/mind-on-the-markets/Drivers-for-the-Week-of-November-30-2026.html"
+				}
+			]
+		}
+	]
+}
