@@ -33,7 +33,7 @@ const SECTIONS = [
 	{
 		heading: 'Refunds',
 		paragraphs: [
-			`If Diffcast is not for you, ask within 7 days of your first charge and we refund it in full. Write to ${CONTACT_EMAIL} from the email you subscribed with. Later charges are not refunded, but you can cancel before the next one.`,
+			`If Diffcast is not for you, ask within 7 days of your first charge and ${SELLER_NAME} refunds it in full. Write to ${CONTACT_EMAIL} from the email you subscribed with. Later charges are not refunded, but you can cancel before the next one.`,
 		],
 	},
 	{
@@ -47,7 +47,7 @@ const SECTIONS = [
 	{
 		heading: 'Changes',
 		paragraphs: [
-			'If the price or these terms change, we email you before the change applies to your next charge, so you can cancel first.',
+			`If the price or these terms change, ${SELLER_NAME} emails you before the change applies to your next charge, so you can cancel first.`,
 		],
 	},
 ] as const
