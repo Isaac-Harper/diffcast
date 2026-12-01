@@ -33,7 +33,7 @@ const state = vi.hoisted(() => ({
 	>(),
 	listeners: [] as FakeListener[],
 	subscriptions: new Map<string, { status: string; periodEnd: number }>(),
-	tokens: [] as { listenerId: number; label: string }[],
+	tokens: [] as { listenerId: number; label: string; revoked: boolean }[],
 	taggedCustomers: [] as string[],
 	mailer: null as unknown as FakeMailer,
 }))
@@ -74,9 +74,16 @@ vi.mock('@/lib/billing/stripe', async (importOriginal) => {
 	}
 })
 
+vi.mock('@/lib/store/episodes', () => ({ latestEpisodeDate: async () => null }))
+
 vi.mock('@/lib/store/feed-tokens', () => ({
 	addFeedToken: async (listenerId: number, label: string) => {
-		state.tokens.push({ listenerId, label })
+		state.tokens.push({ listenerId, label, revoked: false })
+		return state.tokens.length
+	},
+	revokeFeedToken: async (id: number) => {
+		const token = state.tokens[id - 1]
+		if (token) token.revoked = true
 	},
 }))
 
@@ -93,6 +100,9 @@ vi.mock('@/lib/store/billing', () => ({
 	upsertPaidListener: async (input: {
 		signupId: number
 		email: string
+		timezone: string
+		days: number[]
+		interests: string[]
 		customerId: string
 		subscription: { subscriptionId: string; status: string; periodEnd: Date | null }
 	}) => {
@@ -106,7 +116,7 @@ vi.mock('@/lib/store/billing', () => ({
 				subscriptionId: input.subscription.subscriptionId,
 				status: input.subscription.status,
 				periodEnd: input.subscription.periodEnd,
-				interestsSeeded: 6,
+				interestsSeeded: input.interests.length,
 			}
 			state.listeners.push(listener)
 		}
@@ -115,7 +125,7 @@ vi.mock('@/lib/store/billing', () => ({
 		for (const signup of state.signups.values()) {
 			if (signup.id === input.signupId) signup.listener_id = listener.id
 		}
-		return listener.id
+		return { id: listener.id, timezone: input.timezone, days: input.days }
 	},
 	markSignupCompleted: async (signupId: number) => {
 		for (const signup of state.signups.values()) {
@@ -238,11 +248,14 @@ describe('stripe webhook', () => {
 				periodEnd: new Date(PERIOD_END * 1000),
 			},
 		])
-		expect(state.tokens).toEqual([{ listenerId: 1, label: 'Welcome email' }])
+		expect(state.tokens).toEqual([{ listenerId: 1, label: 'Welcome email', revoked: false }])
 		expect(state.taggedCustomers).toEqual(['cus_one'])
 		expect(state.mailer.sent).toHaveLength(1)
 		expect(state.mailer.sent[0]?.to).toBe('ana.lopez@example.com')
 		expect(state.mailer.sent[0]?.text).toMatch(/https:\/\/diffcast\.fm\/api\/feed\/[0-9a-f]{64}/)
+		expect(state.mailer.sent[0]?.text).toMatch(
+			/First episode: (Today|Tomorrow), \w+day, \w+ \d+, by 6:00 AM GMT\+1 \(/
+		)
 		expect(state.signups.get('cs_test_one')?.completed_at).toBe('now')
 	})
 
@@ -273,6 +286,7 @@ describe('stripe webhook', () => {
 		expect((await send(signed(body))).status).toBe(200)
 		expect(state.listeners).toHaveLength(1)
 		expect(state.mailer.sent).toHaveLength(1)
+		expect(state.tokens.map((token) => token.revoked)).toEqual([true, false])
 		expect(state.signups.get('cs_test_one')?.completed_at).toBe('now')
 	})
 

@@ -45,7 +45,7 @@ const CAPTION = {
 }
 const WAVEFORM = { top: 700, height: 180 }
 const SPEAKER_LABELS = { host: 'HOST', cohost: 'COHOST' }
-const TAGLINE = 'What changed in your corner of tech since yesterday.'
+const TAGLINE = 'What changed since yesterday.'
 const FONT_DIRECTORY = new URL('../node_modules/geist/dist/fonts/', import.meta.url).pathname
 const FONT_FILES = [
 	'geist-sans/Geist-Regular.ttf',

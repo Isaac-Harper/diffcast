@@ -15,9 +15,9 @@ export function UrlRow({ label, value }: { label: string; value: string }) {
 export function FeedLinks({ feedUrl, pageUrl }: { feedUrl: string; pageUrl: string }) {
 	return (
 		<div className="card space-y-4 border-warn-line bg-warn-soft">
-			<p className="text-sm">Shown once. Copy both now, and keep them private.</p>
+			<p className="text-sm">Shown once. Keep both private.</p>
 			<UrlRow label="Feed URL" value={feedUrl} />
-			<UrlRow label="Listener page" value={pageUrl} />
+			<UrlRow label="Your episodes" value={pageUrl} />
 			<div className="space-y-1 text-sm text-pretty">
 				<p>
 					<span className="font-medium">Apple Podcasts:</span> open Library, tap the ••• menu,
