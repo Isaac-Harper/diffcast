@@ -1,203 +1,164 @@
-import { CONTAINER } from '../components/site-chrome'
 import { loadSample, SAMPLE_AUDIO_PATH } from '@/lib/sample'
-import type { Sample } from '@/lib/sample'
+import { COLUMNS } from '../components/site-chrome'
+import { SamplePlayer } from './sample-player'
 
-const PARTS = [
-	{
-		name: 'Cold open',
-		body: 'The most important story for you today, first.',
-	},
-	{
-		name: 'News',
-		body: 'Three to five segments across your interests, mostly tech and AI. Each one lists the sources it was built from.',
-	},
-	{
-		name: 'Your stack',
-		body: 'At most one segment, and only on days something real changed in your packages.',
-	},
-	{
-		name: 'Challenge',
-		body: 'Sometimes the hosts make the strongest case against one of your takes.',
-	},
-	{
-		name: 'Wildcard',
-		body: 'Sometimes one story from a field next to yours.',
-	},
-	{
-		name: 'What to watch',
-		body: 'A close on what is coming this week.',
-	},
-] as const
-
-const WEEKEND = [
-	{
-		name: 'Saturday: your week in review',
-		body: 'The biggest stories of the week in your corner of tech, what moved since and what is still developing. Still cited, story by story.',
-	},
-	{
-		name: 'Sunday: the week ahead',
-		body: 'A short look at what is coming: releases, deprecations, events and decisions, with when each one lands.',
-	},
-] as const
-
-const NOTES = [
-	{
-		kind: 'news',
-		topic: 'AI models and agents',
-		heading: 'A new open weights model, and what its benchmarks leave out',
-		sources: ['The release post and model card', 'An independent evaluation'],
-	},
-	{
-		kind: 'news',
-		topic: 'Security',
-		heading: 'A compromised package on a public registry: who is exposed',
-		sources: ['The registry advisory', 'The maintainer’s incident report'],
-	},
-	{
-		kind: 'stack',
-		topic: 'next',
-		heading: 'A Next.js patch release, and who should take it today',
-		sources: ['Release notes, github.com/vercel/next.js'],
-	},
-	{
-		kind: 'challenge',
-		topic: 'your take: agents are overhyped',
-		heading: 'The strongest case that coding agents already pay for themselves',
-		sources: ['Two published engineering write ups'],
-	},
-	{
-		kind: 'watch',
-		topic: 'Developer tools',
-		heading: 'Due this week: a TypeScript release candidate',
-		sources: ['Iteration plan, github.com/microsoft/TypeScript'],
-	},
-] as const
-
-function ShowNotes() {
-	return (
-		<article
-			aria-label="Sample show notes"
-			className="rounded-card border border-line bg-surface p-5 sm:p-7"
-		>
-			<header className="space-y-2 border-b border-line pb-5">
-				<p className="flex flex-wrap justify-between gap-x-4 font-mono text-xs text-muted">
-					<span>Mon, Nov 16 · 10 min</span>
-					<span>sample, not a real episode</span>
-				</p>
-				<h3 className="text-xl font-semibold tracking-tight text-balance">
-					A new open model, a registry compromise and one change in your stack
-				</h3>
-			</header>
-			<ol>
-				{NOTES.map((note) => (
-					<li key={note.heading} className="grid grid-cols-[5.25rem_1fr] gap-x-3 pt-5">
-						<span className="pt-0.5 font-mono text-xs text-add">{note.kind}</span>
-						<div className="space-y-1.5">
-							<p className="font-medium text-pretty">{note.heading}</p>
-							<p className="font-mono text-xs text-muted">{note.topic}</p>
-							<ul className="space-y-0.5 text-sm text-muted">
-								{note.sources.map((source) => (
-									<li key={source} className="flex gap-2">
-										<span aria-hidden="true">↳</span>
-										<span className="underline decoration-line underline-offset-4">{source}</span>
-									</li>
-								))}
-							</ul>
-						</div>
-					</li>
-				))}
-			</ol>
-		</article>
-	)
+type Note = {
+	kind: string
+	heading: string
+	topic: string | null
+	change: { name: string; from: string; to: string } | null
+	sources: { title: string; url: string | null }[]
 }
 
-function minutesLabel(seconds: number): string {
-	return `${Math.max(1, Math.round(seconds / 60))} min`
+type Card = {
+	label: string
+	date: string
+	minutes: number
+	title: string
+	audioSeconds: number | null
+	notes: Note[]
 }
 
-function SampleEpisode({ sample }: { sample: Sample }) {
-	return (
-		<article
-			aria-label="Sample episode"
-			className="rounded-card border border-line bg-surface p-5 sm:p-7"
-		>
-			<header className="space-y-2 border-b border-line pb-5">
-				<p className="flex flex-wrap justify-between gap-x-4 font-mono text-xs text-muted">
-					<span>
-						{sample.publishedOn} · {minutesLabel(sample.durationSeconds)}
-					</span>
-					<span>public sample, made for no one in particular</span>
-				</p>
-				<h3 className="text-xl font-semibold tracking-tight text-balance">{sample.title}</h3>
-			</header>
-			<audio
-				controls
-				preload="none"
-				src={SAMPLE_AUDIO_PATH}
-				aria-label={`Play the sample episode: ${sample.title}`}
-				className="mt-5 w-full"
-			/>
-			<ol>
-				{sample.segments.map((segment) => (
-					<li key={segment.heading} className="grid grid-cols-[5.25rem_1fr] gap-x-3 pt-5">
-						<span className="pt-0.5 font-mono text-xs text-add">{segment.kind}</span>
-						<div className="space-y-1.5">
-							<p className="font-medium text-pretty">{segment.heading}</p>
-							<ul className="space-y-0.5 text-sm text-muted">
-								{segment.sources.map((source) => (
-									<li key={source.url} className="flex gap-2">
-										<span aria-hidden="true">↳</span>
-										<a
-											href={source.url}
-											rel="noreferrer"
-											className="underline decoration-line underline-offset-4"
-										>
-											{source.title}
-										</a>
-									</li>
-								))}
-							</ul>
-						</div>
-					</li>
-				))}
-			</ol>
-		</article>
-	)
+const EXAMPLE: Card = {
+	label: 'Example notes',
+	date: 'Mon, Nov 16',
+	minutes: 10,
+	title: 'A new open model and a vote on bike lanes',
+	audioSeconds: null,
+	notes: [
+		{
+			kind: 'news',
+			heading: 'A new open weights model and what its benchmarks miss',
+			topic: 'AI models and agents',
+			change: null,
+			sources: [
+				{ title: 'The release post and model card', url: null },
+				{ title: 'An independent evaluation', url: null },
+			],
+		},
+		{
+			kind: 'news',
+			heading: 'What the council vote on downtown bike lanes changes',
+			topic: 'Local news',
+			change: null,
+			sources: [
+				{ title: 'Council meeting minutes', url: null },
+				{ title: 'The local paper’s report', url: null },
+			],
+		},
+		{
+			kind: 'stack',
+			heading: 'A Next.js patch release, and who should take it today',
+			topic: null,
+			change: { name: 'next', from: '16.4.5', to: '16.4.6' },
+			sources: [{ title: 'Release notes, github.com/vercel/next.js', url: null }],
+		},
+		{
+			kind: 'challenge',
+			heading: 'The strongest case that coding agents pay for themselves',
+			topic: 'your take: agents are overhyped',
+			change: null,
+			sources: [{ title: 'Two published engineering write ups', url: null }],
+		},
+		{
+			kind: 'watch',
+			heading: 'Due this week: the Fed rate decision',
+			topic: 'Markets',
+			change: null,
+			sources: [{ title: 'FOMC meeting calendar, federalreserve.gov', url: null }],
+		},
+	],
+}
+
+function sampleCard(): Card | null {
+	const sample = loadSample()
+	if (!sample) return null
+	return {
+		label: 'Sample episode',
+		date: new Date(`${sample.publishedOn}T00:00:00Z`).toLocaleDateString('en-US', {
+			weekday: 'short',
+			month: 'short',
+			day: 'numeric',
+			timeZone: 'UTC',
+		}),
+		minutes: Math.max(1, Math.round(sample.durationSeconds / 60)),
+		title: sample.title,
+		audioSeconds: sample.durationSeconds,
+		notes: sample.segments.map((segment) => ({
+			kind: segment.kind,
+			heading: segment.heading,
+			topic: null,
+			change: null,
+			sources: segment.sources,
+		})),
+	}
 }
 
 export function Episode() {
-	const sample = loadSample()
+	const card = sampleCard() ?? EXAMPLE
 	return (
-		<section id="episode" className="border-t border-line bg-sunken">
-			<div className={`${CONTAINER} grid gap-12 py-16 sm:py-24 lg:grid-cols-[1fr_1.1fr] lg:gap-16`}>
-				<div>
-					<h2 className="text-title font-semibold text-balance">
-						Ten minutes, made for one listener.
-					</h2>
-					<p className="mt-4 max-w-[46ch] text-lg leading-8 text-pretty text-muted">
-						Every segment cites its sources, and Diffcast never pads. A quiet day is a short
-						episode.
-					</p>
-					<dl className="mt-10 space-y-5">
-						{PARTS.map((part) => (
-							<div key={part.name} className="border-l-2 border-fg pl-5">
-								<dt className="font-medium">{part.name}</dt>
-								<dd className="mt-1 max-w-[48ch] leading-7 text-pretty text-muted">{part.body}</dd>
+		<article aria-label={card.label} className="rounded-card border border-line bg-surface">
+			<header className="space-y-3 p-5 sm:p-7">
+				<p className="flex flex-wrap justify-between gap-x-4 font-mono text-xs text-muted">
+					<span>
+						{card.label} · two AI hosts<span className="max-sm:hidden"> · every segment cited</span>
+					</span>
+					<span>
+						{card.date}
+						{card.audioSeconds === null && `, ${card.minutes} min`}
+					</span>
+				</p>
+				<h2 className="text-2xl font-semibold tracking-tight text-balance">{card.title}</h2>
+				{card.audioSeconds !== null && (
+					<div className="pt-2">
+						<SamplePlayer src={SAMPLE_AUDIO_PATH} durationSeconds={card.audioSeconds} />
+					</div>
+				)}
+			</header>
+			<ol>
+				{card.notes.map((note) => (
+					<li key={note.heading} className={`${COLUMNS} border-t border-line py-4`}>
+						<div className="grid gap-x-6 gap-y-1 px-5 sm:px-7 lg:grid-cols-[5rem_1fr] lg:pr-0">
+							<span className="font-mono text-xs leading-6 text-muted">{note.kind}</span>
+							<div className="space-y-1.5">
+								<p className="leading-6 font-medium text-pretty">{note.heading}</p>
+								{note.topic && <p className="font-mono text-xs text-muted">{note.topic}</p>}
+								{note.change && (
+									<p className="inline-flex flex-col overflow-hidden rounded-control font-mono text-xs leading-6">
+										<del className="flex gap-2 bg-del-soft px-2 text-del no-underline">
+											<span aria-hidden="true">-</span>
+											{note.change.name} {note.change.from}
+										</del>
+										<ins className="flex gap-2 bg-add-soft px-2 text-add no-underline">
+											<span aria-hidden="true">+</span>
+											{note.change.name} {note.change.to}
+										</ins>
+									</p>
+								)}
 							</div>
-						))}
-					</dl>
-					<h3 className="mt-12 font-mono text-sm text-muted">On weekends</h3>
-					<dl className="mt-5 space-y-5">
-						{WEEKEND.map((part) => (
-							<div key={part.name} className="border-l-2 border-fg pl-5">
-								<dt className="font-medium">{part.name}</dt>
-								<dd className="mt-1 max-w-[48ch] leading-7 text-pretty text-muted">{part.body}</dd>
-							</div>
-						))}
-					</dl>
-				</div>
-				{sample ? <SampleEpisode sample={sample} /> : <ShowNotes />}
-			</div>
-		</section>
+						</div>
+						<div className="px-5 sm:px-7 lg:pl-0">
+							<ul className="mt-2 border-t border-line pt-2 text-sm leading-6 text-muted lg:mt-0 lg:border-0 lg:pt-0">
+								{note.sources.map((source) => (
+									<li key={source.title}>
+										{source.url ? (
+											<a
+												href={source.url}
+												rel="noreferrer"
+												className="text-muted underline underline-offset-4 hover:text-fg"
+											>
+												{source.title}
+											</a>
+										) : (
+											source.title
+										)}
+									</li>
+								))}
+							</ul>
+						</div>
+					</li>
+				))}
+			</ol>
+		</article>
 	)
 }

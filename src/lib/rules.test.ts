@@ -259,13 +259,19 @@ describe('feed xml', () => {
 	})
 
 	it('builds a private, escaped feed without the Blob url', () => {
-		const xml = buildFeed('https://d.fm', TOKEN, { name: 'Ana & Co', timezone: 'UTC' }, [
+		const xml = buildFeed('https://d.fm', TOKEN, { timezone: 'UTC' }, [
 			episode({ title: 'Tom & Jerry <live>' }),
 		])
 		expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true)
 		expect(xml).toContain('xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"')
 		expect(xml).toContain('xmlns:podcast="https://podcastindex.org/namespace/1.0"')
-		expect(xml).toContain('<title>Diffcast for Ana &amp; Co</title>')
+		expect(xml).toContain('<title>Diffcast</title>')
+		expect(xml).toContain('<itunes:category text="News"/>')
+		expect(xml).toContain('<itunes:subtitle>What changed since yesterday.</itunes:subtitle>')
+		expect(xml).toContain('<content:encoded>&lt;p&gt;')
+		expect(xml).toContain(
+			'&lt;a href=&quot;https://github.com/vercel/next.js?a=1&amp;amp;b=2&quot;&gt;Release notes&lt;/a&gt;'
+		)
 		expect(xml).toContain('<itunes:block>Yes</itunes:block>')
 		expect(xml).toContain('<podcast:locked>yes</podcast:locked>')
 		expect(xml).toContain('<itunes:image href="https://d.fm/cover.png"/>')
@@ -287,7 +293,7 @@ describe('feed xml', () => {
 
 	it('gives new audio a new guid and keeps 30 items', () => {
 		const guid = (xml: string) => /<guid[^>]*>([^<]+)</.exec(xml)?.[1]
-		const listener = { name: 'A', timezone: 'UTC' }
+		const listener = { timezone: 'UTC' }
 		const first = buildFeed('https://d.fm', TOKEN, listener, [episode()])
 		const rerun = buildFeed('https://d.fm', TOKEN, listener, [
 			episode({ audio_url: AUDIO.replace('x1y2', 'z9z9') }),

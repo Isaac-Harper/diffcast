@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { SiteFooter, SiteHeader } from '@/app/components/site-chrome'
+import { CONTAINER, ROW, SiteFooter, SiteHeader } from '@/app/components/site-chrome'
 import { safeReturnPath } from '@/lib/return-path'
 import { SignInForm } from './signin-form'
 
@@ -20,8 +20,7 @@ async function Notice({
 	if (next?.startsWith('/oauth/authorize')) {
 		return (
 			<p role="status" className="card mb-6 text-sm text-pretty">
-				Sign in to connect your agent. We email you a link; open it in this browser and you come
-				straight back to finish connecting.
+				Sign in to connect your agent. Open the emailed link in this browser.
 			</p>
 		)
 	}
@@ -73,24 +72,34 @@ async function SignInArea({
 	)
 }
 
+function CardPlaceholder() {
+	return (
+		<div aria-hidden="true" className="h-[10.25rem] rounded-card border border-line bg-surface" />
+	)
+}
+
 export default function SignInPage({ searchParams }: PageProps<'/signin'>) {
 	return (
 		<>
 			<SiteHeader />
-			<main className="mx-auto w-full max-w-md px-5 py-14 sm:px-8 sm:py-20">
-				<h1 className="text-title font-semibold text-balance">Sign in</h1>
-				<p className="mt-3 mb-8 text-pretty text-muted">
-					Enter the email you subscribed with and we will send a one time link. No password.
-				</p>
-				<Suspense>
-					<SignInArea searchParams={searchParams} />
-				</Suspense>
-				<p className="mt-6 text-sm text-muted">
-					Not subscribed yet?{' '}
-					<Link href="/start" className="font-medium text-fg">
-						Start for $25 a month
-					</Link>
-				</p>
+			<main className={`${CONTAINER} ${ROW} items-start py-14 sm:py-20`}>
+				<div>
+					<h1 className="text-title font-semibold text-balance">Sign in</h1>
+					<p className="mt-4 max-w-[36ch] text-lg leading-8 text-pretty text-muted">
+						Enter your subscription email for a one time link.
+					</p>
+				</div>
+				<div>
+					<Suspense fallback={<CardPlaceholder />}>
+						<SignInArea searchParams={searchParams} />
+					</Suspense>
+					<p className="mt-6 text-sm text-muted">
+						Not subscribed yet?{' '}
+						<Link href="/start" className="font-medium text-fg">
+							Start for $25 a month
+						</Link>
+					</p>
+				</div>
 			</main>
 			<SiteFooter />
 		</>

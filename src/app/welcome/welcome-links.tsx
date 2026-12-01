@@ -21,9 +21,7 @@ export function WelcomeLinks({ sessionId }: { sessionId: string }) {
 				Show my feed link
 			</SubmitButton>
 			{result.status === 'error' && <FormStatus status="error" message={result.message} />}
-			<p className="text-sm text-muted">
-				The link is shown once on this page. The same details are in your welcome email.
-			</p>
+			<p className="text-sm text-muted">Shown once on this page. Also in your welcome email.</p>
 		</form>
 	)
 }

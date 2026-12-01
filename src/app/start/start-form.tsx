@@ -30,10 +30,17 @@ export function StartForm({ timeZones }: { timeZones: readonly string[] }) {
 
 	return (
 		<form action={action} className="space-y-6">
-			<Field name="email">
-				<FieldLabel>Email</FieldLabel>
-				<Input type="email" required autoComplete="email" spellCheck={false} maxLength={320} />
-				<FieldDescription>Your feed link and sign in links go here.</FieldDescription>
+			<Field name="interests">
+				<FieldLabel>What do you want to hear about? (optional)</FieldLabel>
+				<Textarea
+					rows={3}
+					maxLength={MAX_INTERESTS_TEXT}
+					placeholder="Postgres internals, Rust async, the Warriors, Oakland city council"
+				/>
+				<FieldDescription>
+					Teams, places, markets, tools, companies. Your own words are fine. You can edit these
+					later.
+				</FieldDescription>
 			</Field>
 			<Field name="timezone">
 				<FieldLabel>Time zone</FieldLabel>
@@ -51,20 +58,12 @@ export function StartForm({ timeZones }: { timeZones: readonly string[] }) {
 						<option key={timeZone} value={timeZone} />
 					))}
 				</datalist>
-				<FieldDescription>Episodes land early in the morning, in this time zone.</FieldDescription>
+				<FieldDescription>Episodes arrive early in the morning in this time zone.</FieldDescription>
 			</Field>
 			<DaysField
 				defaultDays={ISO_WEEKDAYS}
-				description="Weekdays are the daily news, Saturday the week in review, Sunday the week ahead."
+				description="Weekdays are the daily news. Saturday recaps the week, Sunday looks ahead."
 			/>
-			<Field name="interests">
-				<FieldLabel>What do you want to hear about? (optional)</FieldLabel>
-				<Textarea rows={3} maxLength={MAX_INTERESTS_TEXT} />
-				<FieldDescription>
-					Topics, tools, companies, arguments you are tired of. Your own words are fine. You can
-					fine tune your interests after signing up.
-				</FieldDescription>
-			</Field>
 			<Field name="stack">
 				<FieldLabel>Your stack (optional)</FieldLabel>
 				<Textarea
@@ -72,11 +71,17 @@ export function StartForm({ timeZones }: { timeZones: readonly string[] }) {
 					spellCheck={false}
 					maxLength={MAX_STACK_TEXT}
 					className="font-mono text-sm"
+					placeholder="package.json, requirements.txt, Cargo.toml, go.mod, or one package per line"
 				/>
 				<FieldDescription>
-					Paste a package.json, requirements.txt, pyproject.toml, Cargo.toml, go.mod or Gemfile, or
-					one package per line. It adds a segment on days your packages change.
+					If you paste a package.json or a list of packages, you get a segment on days one of them
+					changes.
 				</FieldDescription>
+			</Field>
+			<Field name="email">
+				<FieldLabel>Email</FieldLabel>
+				<Input type="email" required autoComplete="email" spellCheck={false} maxLength={320} />
+				<FieldDescription>Your feed link and sign in links go here.</FieldDescription>
 			</Field>
 			<div className="honeypot" aria-hidden="true">
 				<label>
@@ -100,7 +105,8 @@ export function StartForm({ timeZones }: { timeZones: readonly string[] }) {
 					</p>
 				)}
 				<p className="text-sm text-muted">
-					$25 a month, charged today through Stripe. Cancel any time. By continuing you agree to the{' '}
+					$25 a month, charged today through Stripe. Cancel any time. Full refund within 7 days. By
+					continuing you agree to the{' '}
 					<Link href="/terms" className="text-fg">
 						terms
 					</Link>

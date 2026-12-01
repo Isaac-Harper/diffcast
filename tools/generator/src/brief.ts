@@ -50,7 +50,7 @@ function coverageLine(listener: DueListener): string {
 function formatLines(listener: DueListener): string[] {
 	if (listener.format === 'weekly_recap') {
 		return [
-			`Format: weekly_recap, the week in your corner of tech. Recap the week from Monday ${addDays(listener.date, -5)} to today for this listener: the biggest stories, what moved since, what is still developing.`,
+			`Format: weekly_recap, the week in what you follow. Recap the week from Monday ${addDays(listener.date, -5)} to today for this listener: the biggest stories, what moved since, what is still developing.`,
 			'Lean on the stories in `recent` from this week and add anything new in the window below. Every story still needs a fetched source, so read the recent episode urls you use again.',
 			coverageLine(listener),
 		]
@@ -78,7 +78,7 @@ function windowLines(listener: DueListener): string[] {
 function interestLines(listener: DueListener): string[] {
 	if (listener.interests.length === 0) {
 		return [
-			'The listener has no interests listed: choose from general tech and AI news for developers.',
+			"The listener has no interests listed: choose from the day's most consequential general news: world, business and markets, science, and technology.",
 		]
 	}
 	const withTakes = listener.interests.filter((interest) => interest.take !== null)
