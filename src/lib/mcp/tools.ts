@@ -4,7 +4,8 @@ import { INTEREST_FIELDS } from '../interests'
 import type { InterestRow } from '../interests'
 import { parseInterestsEditor } from '../interests-form'
 import { formatForDate, ISO_WEEKDAYS } from '../schedule'
-import { listFeedEpisodes } from '../store/episodes'
+import { FEEDBACK_LIMITED, sendProductFeedback } from '../send-feedback'
+import { listenerEpisodeOnDate, listFeedEpisodes } from '../store/episodes'
 import { listInterests, saveInterests } from '../store/interests'
 import { getListener, setListenerDays } from '../store/listeners'
 import {
@@ -21,6 +22,7 @@ import type {
 	listEpisodesInput,
 	pushContextInput,
 	removeInterestInput,
+	sendFeedbackInput,
 	setDaysInput,
 	setInterestsInput,
 } from './rules'
@@ -244,5 +246,37 @@ export async function listEpisodes(
 			? `${episodes.length} episodes, newest first: ${episodes.map((episode) => `${episode.date} ${episode.title}`).join('; ')}.`
 			: 'No episodes yet.',
 		data: { episodes: episodes.slice(0, MAX_EPISODES) },
+	}
+}
+
+export async function sendFeedback(
+	listenerId: number,
+	input: z.infer<typeof sendFeedbackInput>
+): Promise<ToolOutput> {
+	let episode: { id: number; date: string; useful: 'up' | 'down' | null } | undefined
+	if (input.episode_date !== undefined) {
+		const id = await listenerEpisodeOnDate(listenerId, input.episode_date)
+		if (id === null) {
+			throw new ToolRefusal(
+				`No episode on ${input.episode_date}. list_episodes shows the episode dates.`
+			)
+		}
+		episode = { id, date: input.episode_date, useful: input.useful ?? null }
+	}
+	const outcome = await sendProductFeedback({
+		listenerId,
+		ip: null,
+		source: 'agent',
+		kind: input.kind,
+		message: input.message,
+		page: null,
+		...(episode ? { episode } : {}),
+	})
+	if (outcome === 'limited') throw new ToolRefusal(FEEDBACK_LIMITED)
+	return {
+		summary: episode
+			? `Sent. The note on the ${episode.date} episode also shapes the next one.`
+			: 'Sent. The Diffcast team reads every message.',
+		data: { sent: true, kind: input.kind, episodeDate: episode?.date ?? null },
 	}
 }

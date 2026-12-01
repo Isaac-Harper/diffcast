@@ -11,10 +11,16 @@ import { CONTAINER, ROW } from '../components/site-chrome'
 
 const QUESTIONS: { id: string; question: string; answer: ReactNode }[] = [
 	{
+		id: 'personal',
+		question: 'How is it personalized?',
+		answer:
+			'What you type at signup becomes your interests, each with an optional take for the hosts to test. Every episode covers what changed in them since your last one. Edit them any time from your account, and a connected agent can add what you are working on.',
+	},
+	{
 		id: 'days',
 		question: 'Is there an episode every day?',
 		answer:
-			'Every day you leave on. Saturday recaps the week and Sunday looks at the week ahead. After a day off, the next episode covers what you missed.',
+			'Every day you leave on. The first episode arrives within about an hour of signing up, then one by 6 AM on each day you pick. Saturday recaps the week and Sunday looks at the week ahead. After a day off, the next episode covers what you missed.',
 	},
 	{
 		id: 'stack',

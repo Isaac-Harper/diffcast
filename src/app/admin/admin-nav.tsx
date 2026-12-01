@@ -8,6 +8,7 @@ const LINKS = [
 	{ href: '/admin/listeners', label: 'Listeners' },
 	{ href: '/admin/episodes', label: 'Episodes' },
 	{ href: '/admin/runs', label: 'Runs' },
+	{ href: '/admin/feedback', label: 'Feedback' },
 ] as const
 
 function isCurrent(pathname: string, href: string): boolean {

@@ -7,6 +7,7 @@ import { Toaster } from '@/app/components/toaster'
 import { requestOrigin } from '@/lib/http'
 import { requireListener } from '@/lib/listener-auth'
 import { listFeedEpisodes } from '@/lib/store/episodes'
+import { latestFeedbackForListener } from '@/lib/store/feedback'
 import { listInterests } from '@/lib/store/interests'
 import { listGrants } from '@/lib/store/oauth'
 import { getListener } from '@/lib/store/listeners'
@@ -19,11 +20,12 @@ export const metadata: Metadata = {
 
 async function Account() {
 	const listenerId = await requireListener()
-	const [listener, interests, grants, episodes, headerList] = await Promise.all([
+	const [listener, interests, grants, episodes, feedback, headerList] = await Promise.all([
 		getListener(listenerId),
 		listInterests(listenerId),
 		listGrants(listenerId),
 		listFeedEpisodes(listenerId, 10),
+		latestFeedbackForListener(listenerId),
 		headers(),
 	])
 	if (!listener) redirect('/signin')
@@ -33,6 +35,7 @@ async function Account() {
 			interests={interests}
 			grants={grants}
 			episodes={episodes}
+			feedback={feedback}
 			latestEpisodeDate={episodes[0]?.published_on ?? null}
 			origin={requestOrigin(headerList)}
 		/>

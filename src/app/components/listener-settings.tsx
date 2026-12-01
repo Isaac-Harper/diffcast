@@ -11,7 +11,7 @@ import { SubmitButton } from './submit-button'
 
 export type SettingsAction = (previous: FormResult, form: FormData) => Promise<FormResult>
 
-function HiddenFields({ fields }: { fields: Readonly<Record<string, string>> }) {
+export function HiddenFields({ fields }: { fields: Readonly<Record<string, string>> }) {
 	return Object.entries(fields).map(([name, value]) => (
 		<input key={name} type="hidden" name={name} value={value} />
 	))

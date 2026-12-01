@@ -9,6 +9,7 @@ import {
 	noInput,
 	pushContextInput,
 	removeInterestInput,
+	sendFeedbackInput,
 	setDaysInput,
 	setInterestsInput,
 } from './rules'
@@ -22,6 +23,7 @@ import {
 	listEpisodes,
 	pushContext,
 	removeInterest,
+	sendFeedback,
 	setDays,
 	setInterests,
 	ToolRefusal,
@@ -169,5 +171,16 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 			annotations: READ_ONLY,
 		},
 		(input, ctx) => run(ctx, (listenerId) => listEpisodes(listenerId, input, origin))
+	)
+	server.registerTool(
+		'send_feedback',
+		{
+			title: 'Send feedback',
+			description:
+				'Send feedback about Diffcast to the people who run it: a bug, an idea or anything else. Use it when the listener asks, or when an episode was clearly wrong. To rate one episode, add its episode_date (from list_episodes) and useful up or down; the message then also reaches the next episode. Limited to 10 an hour.',
+			inputSchema: sendFeedbackInput,
+			annotations: WRITES,
+		},
+		(input, ctx) => run(ctx, (listenerId) => sendFeedback(listenerId, input))
 	)
 }

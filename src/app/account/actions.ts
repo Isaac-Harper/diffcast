@@ -7,12 +7,21 @@ import { portalConfigurationId, stripe } from '@/lib/billing/stripe'
 import { subscriptionState } from '@/lib/billing/webhook'
 import { feedUrl, hashFeedToken, listenerPageUrl, newFeedToken } from '@/lib/feed-tokens'
 import type { FormResult } from '@/lib/form-result'
-import { parseDaysForm, parseProfileForm, wholeId } from '@/lib/forms'
+import {
+	parseDaysForm,
+	parseFeedbackForm,
+	parseProductFeedbackForm,
+	parseProfileForm,
+	wholeId,
+} from '@/lib/forms'
 import { requestOrigin } from '@/lib/http'
 import { parseInterestsEditor } from '@/lib/interests-form'
 import { endAllSessions, endOtherSessions, requireListener } from '@/lib/listener-auth'
+import { clientIp } from '@/lib/login-throttle'
+import { FEEDBACK_LIMITED, saveEpisodeFeedback, sendProductFeedback } from '@/lib/send-feedback'
 import { isServed } from '@/lib/served'
 import { syncSubscription } from '@/lib/store/billing'
+import { listenerOwnsEpisode } from '@/lib/store/episodes'
 import { addFeedToken, revokeListenerFeedTokens } from '@/lib/store/feed-tokens'
 import { saveInterests } from '@/lib/store/interests'
 import { revokeListenerGrant } from '@/lib/store/oauth'
@@ -52,6 +61,40 @@ export async function saveAccountProfile(
 	await setListenerProfile(listenerId, parsed.input)
 	refresh()
 	return { status: 'saved', message: 'Saved.' }
+}
+
+export async function submitAccountFeedback(
+	_previous: FormResult,
+	form: FormData
+): Promise<FormResult> {
+	const listenerId = await requireListener()
+	const episodeId = wholeId(form.get('episodeId'))
+	if (episodeId === null || !(await listenerOwnsEpisode(listenerId, episodeId))) {
+		return { status: 'error', message: 'Unknown episode.' }
+	}
+	const parsed = parseFeedbackForm(form)
+	if (!parsed.ok) return { status: 'error', message: parsed.error }
+	await saveEpisodeFeedback(listenerId, episodeId, parsed.input, 'web')
+	refresh()
+	return { status: 'saved', message: 'Thanks, saved.' }
+}
+
+export async function sendAccountFeedback(
+	_previous: FormResult,
+	form: FormData
+): Promise<FormResult> {
+	const listenerId = await requireListener()
+	const parsed = parseProductFeedbackForm(form)
+	if (!parsed.ok) return { status: 'error', message: parsed.error }
+	const outcome = await sendProductFeedback({
+		listenerId,
+		ip: await clientIp(),
+		source: 'web',
+		page: '/account',
+		...parsed.input,
+	})
+	if (outcome === 'limited') return { status: 'error', message: FEEDBACK_LIMITED }
+	return { status: 'saved', message: 'Thanks, sent.' }
 }
 
 export async function signOutEverywhere(): Promise<void> {

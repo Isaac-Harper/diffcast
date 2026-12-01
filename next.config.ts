@@ -7,6 +7,10 @@ const GLOBAL_HEADERS = [
 	{ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
 ]
 
+const LONG_CACHE = [
+	{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+]
+
 const NO_REFERRER = [{ key: 'Referrer-Policy', value: 'no-referrer' }]
 
 const nextConfig: NextConfig = {
@@ -15,9 +19,9 @@ const nextConfig: NextConfig = {
 	async redirects() {
 		return [
 			{
-				source: '/:path*',
+				source: '/:path((?!api/cron/).*)',
 				has: [{ type: 'host', value: 'diffcast-fm.vercel.app' }],
-				destination: 'https://diffcast.fm/:path*',
+				destination: 'https://diffcast.fm/:path',
 				permanent: true,
 			},
 		]
@@ -29,6 +33,7 @@ const nextConfig: NextConfig = {
 			{ source: '/l/:path*', headers: NO_REFERRER },
 			{ source: '/welcome', headers: NO_REFERRER },
 			{ source: '/signin/confirm', headers: NO_REFERRER },
+			{ source: '/sample/:path*', headers: LONG_CACHE },
 		]
 	},
 	turbopack: {

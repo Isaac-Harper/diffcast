@@ -1,5 +1,7 @@
 import { z } from 'zod'
+import { USEFUL } from '../episode-types'
 import { MAX_INTEREST_NOTE, MAX_INTERESTS, MAX_TAKE, MAX_TOPIC } from '../interests'
+import { FEEDBACK_KINDS, hasControlCharacters, MAX_FEEDBACK_MESSAGE } from '../product-feedback'
 
 export const MAX_PACKAGES = 200
 export const MAX_CONTEXT_TOPICS = 20
@@ -115,6 +117,32 @@ export const setDaysInput = z.object({
 export const listEpisodesInput = z.object({
 	limit: z.number().int().min(1).max(MAX_EPISODES).optional(),
 })
+
+export const sendFeedbackInput = z
+	.object({
+		kind: z.enum(FEEDBACK_KINDS).describe('bug, idea or other.'),
+		message: z
+			.string()
+			.trim()
+			.min(1)
+			.max(MAX_FEEDBACK_MESSAGE)
+			.refine((value) => !hasControlCharacters(value), 'Send plain text.')
+			.refine((value) => !containsSecretOrCode(value), 'Do not send secrets or code.')
+			.describe('The feedback in plain words, as the listener would say it.'),
+		episode_date: z
+			.string()
+			.regex(/^\d{4}-\d{2}-\d{2}$/, 'episode_date must be YYYY-MM-DD')
+			.optional()
+			.describe('The date of the episode this is about, from list_episodes.'),
+		useful: z
+			.enum(USEFUL)
+			.optional()
+			.describe('Rate that episode: up or down. Needs episode_date.'),
+	})
+	.refine((input) => input.useful === undefined || input.episode_date !== undefined, {
+		message: 'useful needs episode_date',
+		path: ['useful'],
+	})
 
 export const noInput = z.object({})
 

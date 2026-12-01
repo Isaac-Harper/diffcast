@@ -4,8 +4,10 @@ import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { AudioPlayer } from '@/app/components/audio-player'
 import { CopyButton } from '@/app/components/copy-button'
+import { FeedbackForm } from '@/app/components/episode-feedback-form'
 import { DaysForm, InterestsForm } from '@/app/components/listener-settings'
 import { NextEpisode } from '@/app/components/next-episode'
+import { ProductFeedbackForm } from '@/app/components/product-feedback-form'
 import { SegmentList } from '@/app/components/segment-list'
 import { SiteFooter, SiteHeader } from '@/app/components/site-chrome'
 import { feedAccess } from '@/lib/feed-access'
@@ -18,8 +20,8 @@ import { latestFeedbackForListener } from '@/lib/store/feedback'
 import { listInterests } from '@/lib/store/interests'
 import { getListener } from '@/lib/store/listeners'
 import { forwardedIp } from '@/lib/throttle'
-import { saveMyDays, saveMyInterests } from './actions'
-import { FeedbackForm, SignInLinkForm } from './forms'
+import { saveMyDays, saveMyInterests, sendMyFeedback, submitFeedback } from './actions'
+import { SignInLinkForm } from './forms'
 
 export const metadata: Metadata = {
 	title: 'Your episodes',
@@ -111,7 +113,8 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 							<p className="text-pretty">{episode.summary}</p>
 							<SegmentList segments={episode.segments} />
 							<FeedbackForm
-								token={token}
+								action={submitFeedback}
+								hidden={{ token }}
 								episodeId={episode.id}
 								episodeDate={formatDate(episode.published_on)}
 								current={
@@ -123,6 +126,16 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 						</article>
 					)
 				})}
+			</section>
+
+			<section className="card space-y-3" aria-labelledby="send-feedback-heading">
+				<h2 id="send-feedback-heading" className="text-lg font-semibold">
+					Send feedback
+				</h2>
+				<p className="text-sm text-pretty text-muted">
+					A bug, an idea or anything else about Diffcast. Every message is read.
+				</p>
+				<ProductFeedbackForm action={sendMyFeedback} hidden={{ token }} />
 			</section>
 		</>
 	)

@@ -12,7 +12,9 @@ import {
 	cancelSubscription,
 	issueAccountFeedLink,
 	saveAccountDays,
+	sendAccountFeedback,
 	signOutEverywhere,
+	submitAccountFeedback,
 } from './account/actions'
 import { confirmSignIn, requestSignIn } from './signin/actions'
 import { startCheckout } from './start/actions'
@@ -36,6 +38,8 @@ const state = vi.hoisted(() => ({
 	subscriptionUpdates: [] as { id: string; params: Record<string, unknown> }[],
 	synced: [] as Record<string, unknown>[],
 	mailer: null as unknown as FakeMailer,
+	episodeFeedback: [] as { episodeId: number; input: unknown }[],
+	productFeedback: [] as unknown[],
 }))
 
 vi.mock('@/lib/db', () => ({
@@ -121,6 +125,21 @@ vi.mock('@/lib/store/events', () => ({
 vi.mock('@/lib/store/rate-limit', () => ({
 	consumeDurableLimit: async () => false,
 }))
+vi.mock('@/lib/store/episodes', () => ({
+	listenerOwnsEpisode: async (listenerId: number, episodeId: number) =>
+		listenerId === 5 && episodeId === 50,
+}))
+vi.mock('@/lib/store/feedback', () => ({
+	addFeedback: async (episodeId: number, input: unknown) => {
+		state.episodeFeedback.push({ episodeId, input })
+	},
+}))
+vi.mock('@/lib/store/product-feedback', () => ({
+	addProductFeedback: async (input: unknown) => {
+		state.productFeedback.push(input)
+		return 1
+	},
+}))
 vi.mock('@/lib/store/login-tokens', () => ({
 	addLoginToken: async (listenerId: number, hash: string) => {
 		state.loginTokens.set(hash, { listenerId, used: false })
@@ -175,6 +194,8 @@ beforeEach(() => {
 	state.synced = []
 	state.mailer = new FakeMailer()
 	state.recorded = []
+	state.episodeFeedback = []
+	state.productFeedback = []
 	signupAttempts.clear()
 	signInByIp.clear()
 	signInByEmail.clear()
@@ -277,6 +298,50 @@ describe('account actions', () => {
 			message: 'Days saved.',
 		})
 		expect(state.days).toEqual([{ listenerId: 5, days: [1, 3] }])
+	})
+
+	it('save episode feedback only on the session listener own episode', async () => {
+		vi.stubEnv('RESEND_API_KEY', 're_test')
+		await expect(
+			submitAccountFeedback(IDLE, form({ episodeId: '50', listened: 'yes' }))
+		).rejects.toMatchObject({ digest: expect.stringMatching(/\/signin/) })
+		state.cookie = session()
+		expect(
+			await submitAccountFeedback(IDLE, form({ episodeId: '51', listened: 'yes', note: 'x' }))
+		).toEqual({ status: 'error', message: 'Unknown episode.' })
+		expect(
+			await submitAccountFeedback(
+				IDLE,
+				form({ episodeId: '50', listened: 'partly', useful: 'down', note: 'Too long' })
+			)
+		).toEqual({ status: 'saved', message: 'Thanks, saved.' })
+		expect(state.episodeFeedback).toEqual([
+			{ episodeId: 50, input: { listened: 'partly', useful: 'down', note: 'Too long' } },
+		])
+		expect(state.mailer.sent.map((message) => message.subject)).toEqual([
+			'Diffcast episode note from listener 5',
+		])
+	})
+
+	it('send product feedback from the account page', async () => {
+		vi.stubEnv('RESEND_API_KEY', 're_test')
+		await expect(
+			sendAccountFeedback(IDLE, form({ kind: 'bug', message: 'x' }))
+		).rejects.toMatchObject({ digest: expect.stringMatching(/\/signin/) })
+		state.cookie = session()
+		expect((await sendAccountFeedback(IDLE, form({ kind: 'bug', message: ' ' }))).status).toBe(
+			'error'
+		)
+		expect(
+			await sendAccountFeedback(
+				IDLE,
+				form({ kind: 'bug', message: 'Feed is late', listenerId: '9' })
+			)
+		).toEqual({ status: 'saved', message: 'Thanks, sent.' })
+		expect(state.productFeedback).toEqual([
+			{ listenerId: 5, source: 'web', kind: 'bug', message: 'Feed is late', page: '/account' },
+		])
+		expect(state.mailer.sent).toHaveLength(1)
 	})
 
 	it('refuses a session from an older epoch', async () => {

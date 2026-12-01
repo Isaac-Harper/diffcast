@@ -4,6 +4,7 @@ import { activeInterests } from './store/interests'
 import {
 	existingEpisodeKeys,
 	lastEpisodeDates,
+	listenersAwaitingFirstEpisode,
 	recentEpisodesForListeners,
 	recentFeedbackNotesForListeners,
 } from './store/episodes'
@@ -15,7 +16,13 @@ export const RECENT_FEEDBACK = 10
 
 export async function dueListeners(now: Date, limit?: number): Promise<DueListener[]> {
 	const listeners = await listServedListeners()
-	const candidates = selectDue(listeners, now, () => false)
+	const waiting = await listenersAwaitingFirstEpisode(listeners.map((listener) => listener.id))
+	const candidates = selectDue(
+		listeners,
+		now,
+		() => false,
+		(listenerId) => waiting.has(listenerId)
+	)
 	const existing = await existingEpisodeKeys(
 		candidates.map(({ listener, date }) => ({ listenerId: listener.id, date }))
 	)

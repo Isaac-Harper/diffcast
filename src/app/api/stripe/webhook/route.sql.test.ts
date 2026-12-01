@@ -185,7 +185,7 @@ describe('stripe webhook on the real schema', () => {
 		expect(email?.text).toContain(`https://diffcast.fm/l/${token}`)
 		expect(email?.text).toContain('Follow a Show by URL')
 		expect(email?.text).toContain('https://diffcast.fm/signin')
-		expect(email?.text).toMatch(/by 6:00\s?AM GMT\+1/)
+		expect(email?.text).toMatch(/by \d{1,2}:(00|15|30|45)\s?[AP]M GMT\+1 \(daily news\)/)
 		expect(email?.html).toContain(`https://diffcast.fm/api/feed/${token}`)
 
 		expect(await tokensOf(listenerId)).toEqual([

@@ -131,14 +131,65 @@ export function overdueEpisodesAlertEmail(input: {
 		.join('; ')
 	return message(
 		input.to,
-		`Diffcast overdue episodes: ${input.overdue.length} missing past 05:30`,
+		`Diffcast overdue episodes: ${input.overdue.length} missing`,
 		'Overdue episodes',
 		[
 			paragraph(
-				`${input.overdue.length} served listener(s) are past 05:30 local time without today's episode.`
+				`${input.overdue.length} served listener(s) are missing an episode: past 05:30 local time on a picked day, or 2 hours after signup with no first episode.`
 			),
 			code('Missing', summary),
 			link('Open admin runs', `${SITE_URL}/admin/runs`),
 		]
 	)
+}
+
+export function productFeedbackAlertEmail(input: {
+	to: string
+	listenerId: number | null
+	listenerEmail: string | null
+	source: string
+	kind: string
+	page: string | null
+	message: string
+	episode: { id: number; date: string; useful: string | null } | null
+}): EmailMessage {
+	const who =
+		input.listenerEmail ?? (input.listenerId === null ? 'unknown' : `listener ${input.listenerId}`)
+	const details = [
+		`From: ${who}`,
+		`Kind: ${input.kind}`,
+		`Source: ${input.source}`,
+		`Page: ${input.page ?? 'none'}`,
+		...(input.episode
+			? [`Episode: ${input.episode.date} (${input.episode.useful ?? 'no rating'})`]
+			: []),
+	]
+	return message(input.to, `Diffcast feedback (${input.kind}) from ${who}`, 'Product feedback', [
+		...details.map(paragraph),
+		code('Message', input.message),
+		link('Open admin feedback', `${SITE_URL}/admin/feedback`),
+	])
+}
+
+export function episodeNoteAlertEmail(input: {
+	to: string
+	listenerId: number
+	listenerEmail: string | null
+	source: string
+	episodeId: number
+	listened: string
+	useful: string | null
+	note: string
+}): EmailMessage {
+	const who = input.listenerEmail ?? `listener ${input.listenerId}`
+	return message(input.to, `Diffcast episode note from ${who}`, 'Episode feedback note', [
+		...[
+			`From: ${who}`,
+			`Source: ${input.source}`,
+			`Listened: ${input.listened}`,
+			`Useful: ${input.useful ?? 'no rating'}`,
+		].map(paragraph),
+		code('Note', input.note),
+		link('Open the episode', `${SITE_URL}/admin/episodes/${input.episodeId}`),
+	])
 }

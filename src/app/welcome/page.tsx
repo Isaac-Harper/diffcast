@@ -7,6 +7,7 @@ import { welcomeState } from '@/lib/billing/welcome'
 import { latestEpisodeDate } from '@/lib/store/episodes'
 import { activeInterests } from '@/lib/store/interests'
 import { getListener } from '@/lib/store/listeners'
+import { PendingRefresh } from './pending-refresh'
 import { WelcomeLinks } from './welcome-links'
 
 export const metadata: Metadata = {
@@ -36,11 +37,7 @@ async function WelcomeView({
 		)
 	}
 	if (state.kind === 'pending') {
-		return (
-			<p role="status" className="card mt-8 text-pretty">
-				Finishing up your subscription. Refresh in a moment.
-			</p>
-		)
+		return <PendingRefresh />
 	}
 	return (
 		<div className="mt-8 space-y-6">

@@ -49,6 +49,25 @@ export async function lastEpisodeDates(
 	return new Map(rows.map((row) => [row.listener_id, row.last]))
 }
 
+export const FIRST_EPISODE_FAILURE_CAP = 3
+
+export async function listenersAwaitingFirstEpisode(
+	listenerIds: number[]
+): Promise<Map<number, Date>> {
+	if (listenerIds.length === 0) return new Map()
+	const rows = (await sql`
+		SELECT l.id, extract(epoch FROM l.created_at)::float8 AS created_epoch
+		FROM listeners l
+		WHERE l.id = ANY(${listenerIds}::int[])
+			AND NOT EXISTS (SELECT 1 FROM episodes e WHERE e.listener_id = l.id)
+			AND (
+				SELECT count(*) FROM job_runs r
+				WHERE r.listener_id = l.id AND r.status = 'fail' AND r.at > now() - interval '24 hours'
+			) < ${FIRST_EPISODE_FAILURE_CAP}
+	`) as { id: number; created_epoch: number }[]
+	return new Map(rows.map((row) => [row.id, new Date(row.created_epoch * 1000)]))
+}
+
 export async function latestEpisodeDate(listenerId: number): Promise<string | null> {
 	const rows = (await sql`
 		SELECT max(published_on)::text AS latest FROM episodes WHERE listener_id = ${listenerId}
@@ -172,6 +191,16 @@ export async function listenerOwnsEpisode(listenerId: number, episodeId: number)
 		SELECT 1 FROM episodes WHERE id = ${episodeId} AND listener_id = ${listenerId}
 	`) as unknown[]
 	return rows.length > 0
+}
+
+export async function listenerEpisodeOnDate(
+	listenerId: number,
+	date: string
+): Promise<number | null> {
+	const rows = (await sql`
+		SELECT id FROM episodes WHERE listener_id = ${listenerId} AND published_on = ${date}::date
+	`) as { id: number }[]
+	return rows[0]?.id ?? null
 }
 
 export async function upsertEpisode(

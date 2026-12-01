@@ -9,6 +9,18 @@ export interface FeedbackRow {
 	created_at: string
 }
 
+export interface EpisodeNoteRow {
+	id: number
+	episode_id: number
+	published_on: string
+	listener_id: number
+	listener_name: string
+	listened: Listened
+	useful: Useful | null
+	note: string
+	created_at: string
+}
+
 export interface SegmentCheckRow {
 	segment_index: number
 	verdict: Verdict
@@ -40,6 +52,16 @@ export async function latestFeedbackForListener(listenerId: number): Promise<Fee
 		WHERE e.listener_id = ${listenerId}
 		ORDER BY f.episode_id, f.created_at DESC, f.id DESC
 	`) as FeedbackRow[]
+}
+
+export async function recentEpisodeNotes(limit: number): Promise<EpisodeNoteRow[]> {
+	return (await sql`
+		SELECT f.id, f.episode_id, e.published_on::text, e.listener_id, l.name AS listener_name,
+			f.listened, f.useful, f.note, f.created_at::text
+		FROM feedback f JOIN episodes e ON e.id = f.episode_id JOIN listeners l ON l.id = e.listener_id
+		WHERE f.note <> ''
+		ORDER BY f.created_at DESC, f.id DESC LIMIT ${limit}
+	`) as EpisodeNoteRow[]
 }
 
 export async function feedbackForEpisode(episodeId: number): Promise<FeedbackRow[]> {

@@ -41,9 +41,9 @@ export default function StartPage({ searchParams }: PageProps<'/start'>) {
 						episode ready to test.
 					</p>
 					<p className="mt-4 max-w-[38ch] text-sm leading-6 text-pretty text-muted">
-						Your first personalized episode arrives by 6:00 AM on your next scheduled day. Works in
-						Apple Podcasts, Overcast, Pocket Casts, and any RSS app (Spotify does not support
-						private RSS feeds).
+						Your first personalized episode arrives within about an hour of signing up, then by 6:00
+						AM on each day you pick. Works in Apple Podcasts, Overcast, Pocket Casts, and any RSS
+						app (Spotify does not support private RSS feeds).
 					</p>
 					<Suspense>
 						<CanceledNote searchParams={searchParams} />

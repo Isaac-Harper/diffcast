@@ -8,11 +8,17 @@ import { requestOrigin } from '@/lib/http'
 import { SIGN_IN_SENT, signInByIp } from '@/lib/signin'
 import { claimSignInEmail, sendSignInLink } from '@/lib/signin-link'
 import { parseInterestsEditor } from '@/lib/interests-form'
-import { parseDaysForm, parseFeedbackForm, text, wholeId } from '@/lib/forms'
+import {
+	parseDaysForm,
+	parseFeedbackForm,
+	parseProductFeedbackForm,
+	text,
+	wholeId,
+} from '@/lib/forms'
 import type { FormResult } from '@/lib/form-result'
 import { clientIp } from '@/lib/login-throttle'
 import { listenerOwnsEpisode } from '@/lib/store/episodes'
-import { addFeedback } from '@/lib/store/feedback'
+import { FEEDBACK_LIMITED, saveEpisodeFeedback, sendProductFeedback } from '@/lib/send-feedback'
 import { saveInterests } from '@/lib/store/interests'
 import { getListener, setListenerDays } from '@/lib/store/listeners'
 
@@ -33,9 +39,26 @@ export async function submitFeedback(_previous: FormResult, form: FormData): Pro
 	}
 	const parsed = parseFeedbackForm(form)
 	if (!parsed.ok) return { status: 'error', message: parsed.error }
-	await addFeedback(episodeId, parsed.input)
+	await saveEpisodeFeedback(access.listenerId, episodeId, parsed.input, 'web')
 	refresh()
 	return { status: 'saved', message: 'Thanks, saved.' }
+}
+
+export async function sendMyFeedback(_previous: FormResult, form: FormData): Promise<FormResult> {
+	const ip = await clientIp()
+	const access = await feedAccess(ip, text(form, 'token', 64))
+	if (typeof access === 'number') return denied(access)
+	const parsed = parseProductFeedbackForm(form)
+	if (!parsed.ok) return { status: 'error', message: parsed.error }
+	const outcome = await sendProductFeedback({
+		listenerId: access.listenerId,
+		ip,
+		source: 'web',
+		page: '/l/[token]',
+		...parsed.input,
+	})
+	if (outcome === 'limited') return { status: 'error', message: FEEDBACK_LIMITED }
+	return { status: 'saved', message: 'Thanks, sent.' }
 }
 
 export async function saveMyInterests(_previous: FormResult, form: FormData): Promise<FormResult> {

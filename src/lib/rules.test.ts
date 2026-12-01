@@ -13,7 +13,7 @@ import {
 	newFeedToken,
 	userAgent,
 } from './feed-tokens'
-import { parseFeedbackForm, parseListenerForm } from './forms'
+import { parseFeedbackForm, parseListenerForm, parseProductFeedbackForm } from './forms'
 import { formatForDate, normalizeDays, scheduleLabel } from './schedule'
 import { signSession, signingKey, verifySession } from './session'
 import { calendarDaysFrom, isTimeZone, zonedInstant } from './time'
@@ -139,7 +139,12 @@ describe('due rule', () => {
 			{ id: 3, timezone: 'Europe/Berlin', days: EVERY_DAY },
 			{ id: 4, timezone: 'America/Los_Angeles', days: [2, 3, 4, 5, 6] },
 		]
-		const due = selectDue(listeners, new Date('2026-11-16T12:00:00Z'), (id) => id === 2)
+		const due = selectDue(
+			listeners,
+			new Date('2026-11-16T12:00:00Z'),
+			(id) => id === 2,
+			() => false
+		)
 		expect(due).toEqual([{ listener: listeners[0], date: '2026-11-16', format: 'daily' }])
 	})
 })
@@ -382,5 +387,23 @@ describe('forms', () => {
 		})
 		expect(parseFeedbackForm(form({ listened: 'maybe' })).ok).toBe(false)
 		expect(parseFeedbackForm(form({ listened: 'yes', useful: 'sideways' })).ok).toBe(false)
+	})
+
+	it('parses product feedback', () => {
+		expect(parseProductFeedbackForm(form({ kind: 'bug', message: ' Player\nstalls ' }))).toEqual({
+			ok: true,
+			input: { kind: 'bug', message: 'Player\nstalls' },
+		})
+		expect(parseProductFeedbackForm(form({ kind: 'idea', message: 'x'.repeat(2000) })).ok).toBe(
+			true
+		)
+		for (const values of [
+			{ kind: 'praise', message: 'Nice' },
+			{ kind: 'other', message: '   ' },
+			{ kind: 'other', message: 'x'.repeat(2001) },
+			{ kind: 'other', message: 'bell\u0007' },
+		]) {
+			expect(parseProductFeedbackForm(form(values)).ok, JSON.stringify(values)).toBe(false)
+		}
 	})
 })

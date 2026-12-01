@@ -2,11 +2,9 @@
 import { act, render, screen } from '@testing-library/react'
 import { createAgent } from '@ui-sdk/react/agent'
 import { describe, expect, test, vi } from 'vitest'
-import { FeedbackForm } from './forms'
+import { FeedbackForm } from './episode-feedback-form'
 
-vi.mock('./actions', () => ({
-	submitFeedback: vi.fn(async () => ({ status: 'saved', message: 'Thanks.' })),
-}))
+const submitFeedback = vi.fn(async () => ({ status: 'saved' as const, message: 'Thanks.' }))
 
 const agent = createAgent()
 
@@ -21,7 +19,13 @@ function namedComponents() {
 describe('FeedbackForm', () => {
 	test('an agent can find and fill every control, named by episode date', async () => {
 		render(
-			<FeedbackForm token="abc" episodeId={7} episodeDate="Mon, Nov 16, 2026" current={null} />
+			<FeedbackForm
+				action={submitFeedback}
+				hidden={{ token: 'abc' }}
+				episodeId={7}
+				episodeDate="Mon, Nov 16, 2026"
+				current={null}
+			/>
 		)
 
 		const components = namedComponents()
@@ -58,5 +62,6 @@ describe('FeedbackForm', () => {
 			screen.getByLabelText<HTMLTextAreaElement>('Feedback note (Mon, Nov 16, 2026)').value
 		).toBe('Too many releases')
 		expect((document.querySelector('input[name="episodeId"]') as HTMLInputElement).value).toBe('7')
+		expect((document.querySelector('input[name="token"]') as HTMLInputElement).value).toBe('abc')
 	})
 })

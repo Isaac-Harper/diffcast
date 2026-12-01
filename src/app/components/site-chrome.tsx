@@ -1,5 +1,6 @@
 import { Button } from '@ui-sdk/react/button'
 import Link from 'next/link'
+import { CONTACT_EMAIL } from '@/lib/site'
 import { Wordmark } from './wordmark'
 
 export const CONTAINER = 'mx-auto w-full max-w-6xl px-5 sm:px-8'
@@ -65,6 +66,9 @@ export function SiteFooter() {
 						<Link href="/signin" className="text-muted no-underline hover:text-fg">
 							Sign in
 						</Link>
+						<a href={`mailto:${CONTACT_EMAIL}`} className="text-muted no-underline hover:text-fg">
+							Feedback
+						</a>
 						<a
 							href="https://x.com/IsaacTheHarper"
 							rel="noreferrer"

@@ -5,6 +5,8 @@ import { addDays, localTime, zonedInstant } from './time'
 
 export const LAST_GENERATOR_HOUR = DUE_END_HOUR - 1
 export const GENERATOR_RUN_MINUTE = 5
+export const FIRST_EPISODE_BUILD_MINUTES = 60
+const QUARTER_HOUR_MS = 15 * 60_000
 
 export interface NextEpisode {
 	date: string
@@ -18,6 +20,7 @@ export function nextEpisode(
 	days: readonly number[],
 	latestEpisodeDate: string | null
 ): NextEpisode {
+	if (latestEpisodeDate === null) return firstEpisode(now, timeZone)
 	const local = localTime(now, timeZone)
 	const todayStillOpen =
 		(local.hour < LAST_GENERATOR_HOUR ||
@@ -35,6 +38,24 @@ export function nextEpisode(
 		}
 	}
 	throw new Error(`No episode day in ${JSON.stringify(days)}`)
+}
+
+export function nextGeneratorRun(now: Date): Date {
+	const run = new Date(now)
+	run.setUTCSeconds(0, 0)
+	run.setUTCMinutes(GENERATOR_RUN_MINUTE)
+	if (run.getTime() <= now.getTime()) run.setUTCHours(run.getUTCHours() + 1)
+	return run
+}
+
+function firstEpisode(now: Date, timeZone: string): NextEpisode {
+	const run = nextGeneratorRun(now)
+	const built = run.getTime() + FIRST_EPISODE_BUILD_MINUTES * 60_000
+	return {
+		date: localTime(run, timeZone).date,
+		format: 'daily',
+		readyBy: new Date(Math.ceil(built / QUARTER_HOUR_MS) * QUARTER_HOUR_MS),
+	}
 }
 
 const FORMAT_NAMES: Record<EpisodeFormat, string> = {

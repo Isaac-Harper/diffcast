@@ -28,6 +28,10 @@ const TOOLS = [
 		does: 'Reads your newest episode: title, summary, segments and their sources.',
 	},
 	{ name: 'list_episodes', does: 'Reads up to 14 recent episodes.' },
+	{
+		name: 'send_feedback',
+		does: 'Sends a bug, an idea or other feedback, and can rate one episode up or down.',
+	},
 ] as const
 
 const CANNOT = [

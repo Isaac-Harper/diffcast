@@ -18,13 +18,20 @@ export function dueDay(now: Date, timeZone: string, days: readonly number[]): Du
 	return { date: local.date, format: formatForWeekday(weekday) }
 }
 
+export function firstEpisodeDay(now: Date, timeZone: string): DueDay {
+	return { date: localTime(now, timeZone).date, format: 'daily' }
+}
+
 export function selectDue<T extends { id: number; timezone: string; days: readonly number[] }>(
 	listeners: T[],
 	now: Date,
-	hasEpisode: (listenerId: number, date: string) => boolean
+	hasEpisode: (listenerId: number, date: string) => boolean,
+	awaitingFirstEpisode: (listenerId: number) => boolean
 ): ({ listener: T } & DueDay)[] {
 	return listeners.flatMap((listener) => {
-		const day = dueDay(now, listener.timezone, listener.days)
+		const day = awaitingFirstEpisode(listener.id)
+			? firstEpisodeDay(now, listener.timezone)
+			: dueDay(now, listener.timezone, listener.days)
 		if (day === null || hasEpisode(listener.id, day.date)) return []
 		return [{ listener, ...day }]
 	})

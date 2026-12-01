@@ -3,13 +3,16 @@ import { AgentSetup } from '@/app/components/agent-setup'
 import { AudioPlayer } from '@/app/components/audio-player'
 import { DaysForm, InterestsForm } from '@/app/components/listener-settings'
 import { ConfirmAction } from '@/app/components/confirm-action'
+import { FeedbackForm } from '@/app/components/episode-feedback-form'
 import { NextEpisode } from '@/app/components/next-episode'
+import { ProductFeedbackForm } from '@/app/components/product-feedback-form'
 import { SegmentList } from '@/app/components/segment-list'
 import { SubmitButton } from '@/app/components/submit-button'
 import type { FeedEpisode } from '@/lib/episode-types'
 import { formatDate, formatInstant, formatMinutes } from '@/lib/format'
 import { cancelScheduled, isServed, PLAN_LABELS, planOf } from '@/lib/served'
 import { stackToLines } from '@/lib/stack-parser'
+import type { FeedbackRow } from '@/lib/store/feedback'
 import type { StoredInterest } from '@/lib/store/interests'
 import type { Listener } from '@/lib/store/listeners'
 import type { GrantRow } from '@/lib/store/oauth'
@@ -21,7 +24,9 @@ import {
 	openBillingPortal,
 	saveAccountDays,
 	saveAccountInterests,
+	sendAccountFeedback,
 	signOutEverywhere,
+	submitAccountFeedback,
 } from './actions'
 import { NewFeedLink, ProfileForm } from './forms'
 
@@ -45,11 +50,31 @@ function canCancel(listener: Listener): boolean {
 	)
 }
 
+function EpisodeFeedback({
+	episode,
+	current,
+}: {
+	episode: FeedEpisode
+	current: FeedbackRow | null
+}) {
+	return (
+		<FeedbackForm
+			action={submitAccountFeedback}
+			episodeId={episode.id}
+			episodeDate={formatDate(episode.published_on)}
+			current={
+				current ? { listened: current.listened, useful: current.useful, note: current.note } : null
+			}
+		/>
+	)
+}
+
 export function AccountView({
 	listener,
 	interests,
 	grants,
 	episodes = [],
+	feedback = [],
 	latestEpisodeDate,
 	origin,
 }: {
@@ -57,9 +82,11 @@ export function AccountView({
 	interests: readonly StoredInterest[]
 	grants: readonly GrantRow[]
 	episodes?: readonly FeedEpisode[]
+	feedback?: readonly FeedbackRow[]
 	latestEpisodeDate: string | null
 	origin: string
 }) {
+	const feedbackByEpisode = new Map(feedback.map((row) => [row.episode_id, row]))
 	return (
 		<div className="space-y-6">
 			<header className="space-y-1">
@@ -133,6 +160,10 @@ export function AccountView({
 								)}
 								<p className="text-pretty">{episode.summary}</p>
 								<SegmentList segments={episode.segments} />
+								<EpisodeFeedback
+									episode={episode}
+									current={feedbackByEpisode.get(episode.id) ?? null}
+								/>
 							</article>
 						))}
 					</div>
@@ -225,6 +256,16 @@ export function AccountView({
 					signs out other browsers.
 				</p>
 				<NewFeedLink />
+			</section>
+
+			<section className="card space-y-3" aria-labelledby="send-feedback-heading">
+				<h2 id="send-feedback-heading" className="text-lg font-semibold">
+					Send feedback
+				</h2>
+				<p className="text-sm text-pretty text-muted">
+					A bug, an idea or anything else about Diffcast. Every message is read.
+				</p>
+				<ProductFeedbackForm action={sendAccountFeedback} />
 			</section>
 
 			<section className="card space-y-3" aria-labelledby="sessions-heading">

@@ -1,5 +1,6 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { FakeMailer } from '@/lib/email/fake-mailer'
 import { LISTENER_COOKIE, listenerSigningKey, signListenerSession } from '@/lib/listener-session'
 import { s256Challenge } from '@/lib/oauth/secrets'
 import { mcpCalls, registrations, tokenAttempts } from '@/lib/oauth/throttles'
@@ -84,6 +85,10 @@ const state = vi.hoisted(() => ({
 	>(),
 	pushes: new Map<number, number>(),
 	fetchedDocuments: [] as string[],
+	limited: new Set<string>(),
+	productFeedback: [] as Record<string, unknown>[],
+	episodeFeedback: [] as { episodeId: number; input: Record<string, unknown> }[],
+	mailer: null as unknown as import('@/lib/email/fake-mailer').FakeMailer,
 }))
 
 vi.mock('@/lib/db', () => ({
@@ -92,7 +97,24 @@ vi.mock('@/lib/db', () => ({
 	},
 }))
 vi.mock('@/lib/store/rate-limit', () => ({
-	consumeDurableLimit: async () => false,
+	consumeDurableLimit: async (key: string) => state.limited.has(key),
+}))
+vi.mock('@/lib/email/resend-mailer', () => ({ currentMailer: () => state.mailer }))
+vi.mock('@/lib/store/product-feedback', () => ({
+	addProductFeedback: async (input: Record<string, unknown>) => {
+		state.productFeedback.push(input)
+		return state.productFeedback.length
+	},
+}))
+vi.mock('@/lib/store/feedback', () => ({
+	addFeedback: async (episodeId: number, input: Record<string, unknown>) => {
+		state.episodeFeedback.push({ episodeId, input })
+	},
+	feedbackForEpisode: async (episodeId: number) =>
+		state.episodeFeedback
+			.filter((row) => row.episodeId === episodeId)
+			.map((row) => row.input)
+			.reverse(),
 }))
 vi.mock('next/cache', () => ({ refresh: () => undefined }))
 vi.mock('next/headers', () => ({
@@ -133,6 +155,8 @@ vi.mock('@/lib/store/interests', () => ({
 	},
 }))
 vi.mock('@/lib/store/episodes', () => ({
+	listenerEpisodeOnDate: async (id: number, date: string) =>
+		id === 1 && date === '2026-11-16' ? 9 : null,
 	listFeedEpisodes: async (id: number, limit: number) =>
 		id === 1
 			? [
@@ -500,6 +524,11 @@ beforeEach(() => {
 	state.contexts = new Map()
 	state.pushes = new Map()
 	state.fetchedDocuments = []
+	state.limited = new Set()
+	state.productFeedback = []
+	state.episodeFeedback = []
+	state.mailer = new FakeMailer()
+	vi.stubEnv('RESEND_API_KEY', 're_test')
 	state.cookie = signListenerSession({ listenerId: 1, epoch: 0 }, listenerSigningKey())
 	registrations.clear()
 	tokenAttempts.clear()
@@ -736,7 +765,7 @@ describe('authorization and tokens', () => {
 		expect(rotated.status).toBe(200)
 		expect(rotated.body['refresh_token']).not.toBe(first.refresh_token)
 		const tools = await (await mcpClient(String(rotated.body['access_token']))).listTools()
-		expect(tools.tools.length).toBe(11)
+		expect(tools.tools.length).toBe(12)
 		const replay = await exchange({
 			grant_type: 'refresh_token',
 			refresh_token: first.refresh_token,
@@ -825,6 +854,7 @@ describe('mcp tools', () => {
 			'list_episodes',
 			'push_context',
 			'remove_interest',
+			'send_feedback',
 			'set_days',
 			'set_interests',
 		])
@@ -912,6 +942,90 @@ describe('mcp tools', () => {
 		expect(capped.isError).toBe(true)
 		expect(JSON.stringify(capped.content)).toContain('60 calls a day')
 		expect(state.contexts.get(1)?.map((entry) => entry.project)).toEqual(['a'])
+	})
+
+	it('sends feedback for the token listener and can rate one of its episodes', async () => {
+		const { access_token } = await connect(await registerClient())
+		const client = await mcpClient(access_token)
+		const plain = await client.callTool({
+			name: 'send_feedback',
+			arguments: { kind: 'idea', message: 'Add a markets segment' },
+		})
+		expect(plain.isError).toBeFalsy()
+		expect(state.productFeedback).toEqual([
+			{
+				listenerId: 1,
+				source: 'agent',
+				kind: 'idea',
+				message: 'Add a markets segment',
+				page: null,
+			},
+		])
+		expect(state.episodeFeedback).toEqual([])
+
+		const rated = await client.callTool({
+			name: 'send_feedback',
+			arguments: {
+				kind: 'bug',
+				message: 'The Next release was last week',
+				episode_date: '2026-11-16',
+				useful: 'down',
+			},
+		})
+		expect(rated.isError).toBeFalsy()
+		expect(rated.structuredContent).toMatchObject({ sent: true, episodeDate: '2026-11-16' })
+		expect(state.episodeFeedback).toEqual([
+			{
+				episodeId: 9,
+				input: { listened: 'yes', useful: 'down', note: 'The Next release was last week' },
+			},
+		])
+		expect(state.productFeedback[1]).toMatchObject({ source: 'agent', kind: 'bug' })
+		expect(state.mailer.sent.map((message) => message.subject)).toEqual([
+			'Diffcast feedback (idea) from l1@example.com',
+			'Diffcast feedback (bug) from l1@example.com',
+		])
+		expect(state.mailer.sent[1]?.text).toContain('Episode: 2026-11-16 (down)')
+
+		state.episodeFeedback = [
+			{ episodeId: 9, input: { listened: 'partly', useful: 'up', note: '' } },
+		]
+		const unrated = await client.callTool({
+			name: 'send_feedback',
+			arguments: { kind: 'other', message: 'Shorter intro', episode_date: '2026-11-16' },
+		})
+		expect(unrated.isError).toBeFalsy()
+		expect(state.episodeFeedback[1]).toEqual({
+			episodeId: 9,
+			input: { listened: 'partly', useful: 'up', note: 'Shorter intro' },
+		})
+	})
+
+	it('refuses bad, unknown or throttled feedback without storing it', async () => {
+		const { access_token } = await connect(await registerClient())
+		const client = await mcpClient(access_token)
+		for (const args of [
+			{ kind: 'rant', message: 'x' },
+			{ kind: 'bug', message: '' },
+			{ kind: 'bug', message: 'x'.repeat(2001) },
+			{ kind: 'bug', message: 'key sk_live_abcdefghijklmnop' },
+			{ kind: 'bug', message: 'x', useful: 'up' },
+			{ kind: 'bug', message: 'x', episode_date: 'yesterday' },
+			{ kind: 'bug', message: 'x', episode_date: '2026-11-17', useful: 'up' },
+		]) {
+			const result = await client.callTool({ name: 'send_feedback', arguments: args })
+			expect(result.isError, JSON.stringify(args)).toBe(true)
+		}
+		state.limited.add('feedback:listener:1')
+		const limited = await client.callTool({
+			name: 'send_feedback',
+			arguments: { kind: 'bug', message: 'x' },
+		})
+		expect(limited.isError).toBe(true)
+		expect(JSON.stringify(limited.content)).toContain('Try again in an hour')
+		expect(state.productFeedback).toEqual([])
+		expect(state.episodeFeedback).toEqual([])
+		expect(state.mailer.sent).toEqual([])
 	})
 
 	it('pauses every tool when the listener is no longer served', async () => {

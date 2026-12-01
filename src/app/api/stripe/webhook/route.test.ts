@@ -285,7 +285,7 @@ describe('stripe webhook', () => {
 		expect(state.mailer.sent[0]?.to).toBe('ana.lopez@example.com')
 		expect(state.mailer.sent[0]?.text).toMatch(/https:\/\/diffcast\.fm\/api\/feed\/[0-9a-f]{64}/)
 		expect(state.mailer.sent[0]?.text).toMatch(
-			/First episode: (Today|Tomorrow), \w+day, \w+ \d+, by 6:00 AM GMT\+1 \(/
+			/First episode: (Today|Tomorrow), \w+day, \w+ \d+, by \d{1,2}:(00|15|30|45) [AP]M GMT\+1 \(daily news\)/
 		)
 		expect(state.signups.get('cs_test_one')?.completed_at).toBe('now')
 	})

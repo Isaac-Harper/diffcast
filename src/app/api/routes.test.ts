@@ -84,6 +84,12 @@ vi.mock('@/lib/store/episodes', () => ({
 				)
 				.map((pair) => `${pair.listenerId}:${pair.date}`)
 		),
+	listenersAwaitingFirstEpisode: async (ids: number[]) =>
+		new Map(
+			ids
+				.filter((id) => !state.episodes.some((episode) => episode.listenerId === id))
+				.map((id) => [id, new Date('2026-11-01T00:00:00Z')] as const)
+		),
 	lastEpisodeDates: async (pairs: { listenerId: number; date: string }[]) =>
 		new Map(
 			pairs.flatMap((pair) => {
@@ -422,7 +428,10 @@ describe('job api bodies', () => {
 				}
 			).listeners.map((entry) => [entry.listenerId, entry.format, entry.since])
 		).toEqual([[1, 'weekly_recap', '2026-11-13']])
-		state.episodes = []
+		state.episodes = [
+			{ id: 104, listenerId: 1, date: '2026-11-23', audioUrl: AUDIO_ONE },
+			{ id: 202, listenerId: 2, date: '2026-11-16', audioUrl: AUDIO_TWO },
+		]
 		const sunday = await due(request('/api/jobs/due?now=2026-11-22T12:00:00Z', { auth: bearer }))
 		expect(
 			(
@@ -432,6 +441,18 @@ describe('job api bodies', () => {
 			).listeners.map((entry) => [entry.listenerId, entry.format, entry.since])
 		).toEqual([[1, 'week_ahead', null]])
 		expect((await due(request('/api/jobs/due?now=yesterday', { auth: bearer }))).status).toBe(400)
+	})
+
+	it('makes a first episode outside the window and on an unpicked day', async () => {
+		state.episodes = state.episodes.filter((episode) => episode.listenerId !== 2)
+		const saturday = await due(request('/api/jobs/due?now=2026-11-21T06:00:00Z', { auth: bearer }))
+		expect(
+			(
+				(await saturday.json()) as {
+					listeners: { listenerId: number; date: string; format: string; since: string | null }[]
+				}
+			).listeners.map((entry) => [entry.listenerId, entry.date, entry.format, entry.since])
+		).toEqual([[2, '2026-11-21', 'daily', null]])
 	})
 
 	it('skips a listener whose episode for the day exists', async () => {

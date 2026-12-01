@@ -17,9 +17,18 @@ export default function Home() {
 				<Faq />
 				<section className="border-t border-line">
 					<div className={`${CONTAINER} ${ROW} items-center py-14 sm:py-16`}>
-						<p className="text-xl font-semibold tracking-tight text-balance">
-							Tomorrow morning, made from what you follow.
-						</p>
+						<div className="space-y-6">
+							<p className="text-xl font-semibold tracking-tight text-balance">
+								Tomorrow morning, made from what you follow.
+							</p>
+							<figure className="max-w-[44ch] border-l-2 border-line pl-4">
+								<blockquote className="text-pretty text-muted">
+									<p>I built Diffcast for my own mornings.</p>
+									<p>It is the first thing I listen to every day.</p>
+								</blockquote>
+								<figcaption className="mt-2 font-mono text-xs text-muted">Isaac Harper</figcaption>
+							</figure>
+						</div>
 						<div className="space-y-3">
 							<Button data-variant="solid" data-size="lg" render={<Link href="/start" />}>
 								Start for $25 a month

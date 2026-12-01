@@ -4,7 +4,13 @@ import { hashFeedToken } from '@/lib/feed-tokens'
 import { FakeMailer } from '@/lib/email/fake-mailer'
 import { hashLoginToken } from '@/lib/listener-session'
 import { SIGN_IN_SENT, signInByEmail, signInByIp } from '@/lib/signin'
-import { emailMySignInLink, saveMyDays, saveMyInterests, submitFeedback } from './actions'
+import {
+	emailMySignInLink,
+	saveMyDays,
+	saveMyInterests,
+	sendMyFeedback,
+	submitFeedback,
+} from './actions'
 
 describe('email me a sign in link', () => {
 	beforeEach(() => {
@@ -48,6 +54,8 @@ describe('email me a sign in link', () => {
 const state = vi.hoisted(() => ({
 	tokens: new Map<string, { id: number; listenerId: number }>(),
 	feedback: [] as { episodeId: number; input: unknown }[],
+	productFeedback: [] as unknown[],
+	limited: new Set<string>(),
 	interests: [] as { listenerId: number; rows: unknown }[],
 	days: [] as { listenerId: number; days: number[] }[],
 	ip: '192.0.2.50',
@@ -97,6 +105,15 @@ vi.mock('@/lib/store/listeners', () => ({
 		state.days.push({ listenerId, days })
 	},
 }))
+vi.mock('@/lib/store/rate-limit', () => ({
+	consumeDurableLimit: async (key: string) => state.limited.has(key),
+}))
+vi.mock('@/lib/store/product-feedback', () => ({
+	addProductFeedback: async (input: unknown) => {
+		state.productFeedback.push(input)
+		return state.productFeedback.length
+	},
+}))
 vi.mock('@/lib/store/feedback', () => ({
 	addFeedback: async (episodeId: number, input: unknown) => {
 		state.feedback.push({ episodeId, input })
@@ -117,6 +134,10 @@ describe('listener page actions', () => {
 	beforeEach(() => {
 		state.tokens = new Map([[hashFeedToken(ONE), { id: 11, listenerId: 1 }]])
 		state.feedback.length = 0
+		state.productFeedback.length = 0
+		state.limited = new Set()
+		state.mailer = new FakeMailer()
+		vi.stubEnv('RESEND_API_KEY', 're_test')
 		state.interests.length = 0
 		state.days.length = 0
 		state.ip = '192.0.2.50'
@@ -132,6 +153,68 @@ describe('listener page actions', () => {
 		expect(state.feedback).toEqual([
 			{ episodeId: 101, input: { listened: 'yes', useful: 'up', note: 'Good' } },
 		])
+		expect(state.mailer.sent.map((message) => message.subject)).toEqual([
+			'Diffcast episode note from ana@example.com',
+		])
+		expect(state.mailer.sent[0]?.text).toContain('/admin/episodes/101')
+	})
+
+	it('emails the owner only for a note', async () => {
+		await submitFeedback(IDLE, form({ token: ONE, episodeId: '101', listened: 'yes' }))
+		expect(state.feedback).toHaveLength(1)
+		expect(state.mailer.sent).toEqual([])
+	})
+
+	it('sends product feedback for the token listener, never storing the token', async () => {
+		const result = await sendMyFeedback(
+			IDLE,
+			form({ token: ONE, kind: 'idea', message: 'More markets, please' })
+		)
+		expect(result).toEqual({ status: 'saved', message: 'Thanks, sent.' })
+		expect(state.productFeedback).toEqual([
+			{
+				listenerId: 1,
+				source: 'web',
+				kind: 'idea',
+				message: 'More markets, please',
+				page: '/l/[token]',
+			},
+		])
+		expect(JSON.stringify(state.productFeedback)).not.toContain(ONE)
+		const sent = state.mailer.sent[0]
+		expect(sent?.subject).toBe('Diffcast feedback (idea) from ana@example.com')
+		expect(sent?.text).toContain('More markets, please')
+		expect(sent?.text).toContain('Source: web')
+	})
+
+	it('keeps product feedback when the owner email fails', async () => {
+		state.mailer.failNext = true
+		const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+		const result = await sendMyFeedback(IDLE, form({ token: ONE, kind: 'bug', message: 'Broken' }))
+		expect(result.status).toBe('saved')
+		expect(state.productFeedback).toHaveLength(1)
+		expect(errors).toHaveBeenCalledOnce()
+		errors.mockRestore()
+	})
+
+	it('refuses product feedback that is throttled, invalid or from a bad token', async () => {
+		expect(
+			(await sendMyFeedback(IDLE, form({ token: REVOKED, kind: 'bug', message: 'x' }))).status
+		).toBe('error')
+		expect(
+			(await sendMyFeedback(IDLE, form({ token: ONE, kind: 'rant', message: 'x' }))).status
+		).toBe('error')
+		state.limited.add(`feedback:ip:${state.ip}`)
+		expect(await sendMyFeedback(IDLE, form({ token: ONE, kind: 'bug', message: 'x' }))).toEqual({
+			status: 'error',
+			message: 'Too many messages. Try again in an hour.',
+		})
+		state.limited = new Set(['feedback:listener:1'])
+		expect(
+			(await sendMyFeedback(IDLE, form({ token: ONE, kind: 'bug', message: 'x' }))).status
+		).toBe('error')
+		expect(state.productFeedback).toEqual([])
+		expect(state.mailer.sent).toEqual([])
 	})
 
 	it("rejects feedback on another listener's episode", async () => {

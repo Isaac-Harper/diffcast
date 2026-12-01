@@ -1,5 +1,7 @@
 import { LISTENED, USEFUL, VERDICTS } from './episode-types'
 import type { Listened, Useful, Verdict } from './episode-types'
+import { FEEDBACK_KINDS, hasControlCharacters, MAX_FEEDBACK_MESSAGE } from './product-feedback'
+import type { FeedbackKind } from './product-feedback'
 import { parseStack, STACK_FORMATS } from './stack-parser'
 import type { StackFormat } from './stack-parser'
 import { normalizeDays } from './schedule'
@@ -79,6 +81,21 @@ export function parseFeedbackForm(
 	const useful = usefulValue ? oneOf(USEFUL, usefulValue) : null
 	if (usefulValue && !useful) return { ok: false, error: 'Useful must be up or down.' }
 	return { ok: true, input: { listened, useful, note: text(form, 'note', MAX_NOTE) } }
+}
+
+export function parseProductFeedbackForm(
+	form: FormData
+): Parsed<{ kind: FeedbackKind; message: string }> {
+	const kind = oneOf(FEEDBACK_KINDS, text(form, 'kind', 10))
+	if (!kind) return { ok: false, error: 'Pick bug, idea or other.' }
+	const raw = form.get('message')
+	const message = typeof raw === 'string' ? raw.trim() : ''
+	if (!message) return { ok: false, error: 'Write a message.' }
+	if (message.length > MAX_FEEDBACK_MESSAGE) {
+		return { ok: false, error: 'Keep the message under 2000 characters.' }
+	}
+	if (hasControlCharacters(message)) return { ok: false, error: 'Use plain text.' }
+	return { ok: true, input: { kind, message } }
 }
 
 export function parseSegmentCheckForm(
