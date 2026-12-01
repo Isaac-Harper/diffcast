@@ -1,5 +1,4 @@
-import { Button } from '@ui-sdk/react/button'
-import Link from 'next/link'
+import { LandingCta } from '../components/session-chrome'
 import { CONTAINER, ROW } from '../components/site-chrome'
 import { Episode } from './episode'
 
@@ -16,14 +15,7 @@ export function Hero() {
 						A ten minute news podcast for developers, made every morning from whatever you follow,
 						tech or not.
 					</p>
-					<div className="space-y-4">
-						<Button data-variant="solid" data-size="lg" render={<Link href="/start" />}>
-							Start for $25 a month
-						</Button>
-						<p className="text-sm text-balance text-muted">
-							Cancel any time. Refunds within 7 days of your first charge.
-						</p>
-					</div>
+					<LandingCta />
 				</div>
 			</div>
 			<div className="mt-12 sm:mt-16">

@@ -1,8 +1,7 @@
-import { Button } from '@ui-sdk/react/button'
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { RecordOnView } from './components/browser-events'
-import { CONTAINER, ROW, SiteFooter, SiteHeader } from './components/site-chrome'
+import { LandingCta, SessionHeader } from './components/session-chrome'
+import { CONTAINER, ROW, SiteFooter } from './components/site-chrome'
 import { Faq } from './landing/faq'
 import { Hero } from './landing/hero'
 
@@ -11,7 +10,7 @@ export const metadata: Metadata = { alternates: { canonical: '/' } }
 export default function Home() {
 	return (
 		<>
-			<SiteHeader />
+			<SessionHeader />
 			<main id="content" tabIndex={-1} className="outline-none">
 				<Hero />
 				<Faq />
@@ -29,14 +28,7 @@ export default function Home() {
 								<figcaption className="mt-2 font-mono text-xs text-muted">Isaac Harper</figcaption>
 							</figure>
 						</div>
-						<div className="space-y-3">
-							<Button data-variant="solid" data-size="lg" render={<Link href="/start" />}>
-								Start for $25 a month
-							</Button>
-							<p className="text-sm text-muted">
-								Cancel any time. Refunds within 7 days of your first charge.
-							</p>
-						</div>
+						<LandingCta compact />
 					</div>
 				</section>
 			</main>

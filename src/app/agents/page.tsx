@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AgentSetup } from '../components/agent-setup'
-import { SiteFooter, SiteHeader } from '../components/site-chrome'
+import { SessionHeader } from '../components/session-chrome'
+import { SiteFooter } from '../components/site-chrome'
 import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
@@ -43,7 +44,7 @@ const CANNOT = [
 export default function AgentsPage() {
 	return (
 		<>
-			<SiteHeader />
+			<SessionHeader />
 			<main
 				id="content"
 				tabIndex={-1}

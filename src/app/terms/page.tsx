@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { CONTACT_EMAIL, SELLER_NAME } from '@/lib/site'
-import { SiteFooter, SiteHeader } from '../components/site-chrome'
+import { SessionHeader } from '../components/session-chrome'
+import { SiteFooter } from '../components/site-chrome'
 
 export const metadata: Metadata = {
 	title: 'Terms',
@@ -55,7 +56,7 @@ const SECTIONS = [
 export default function TermsPage() {
 	return (
 		<>
-			<SiteHeader />
+			<SessionHeader />
 			<main
 				id="content"
 				tabIndex={-1}

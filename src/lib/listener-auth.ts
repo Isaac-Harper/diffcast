@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { cache } from 'react'
 import {
 	LISTENER_COOKIE,
 	LISTENER_SESSION_MAX_AGE,
@@ -10,15 +11,14 @@ import {
 import { RETURN_COOKIE, safeReturnPath } from './return-path'
 import { bumpSessionEpoch, sessionEpoch } from './store/listeners'
 
-export async function sessionListenerId(): Promise<number | null> {
-	const session = verifyListenerSession(
-		(await cookies()).get(LISTENER_COOKIE)?.value,
-		listenerSigningKey()
-	)
+export const sessionListenerId = cache(async (): Promise<number | null> => {
+	const raw = (await cookies()).get(LISTENER_COOKIE)?.value
+	if (!raw) return null
+	const session = verifyListenerSession(raw, listenerSigningKey())
 	if (!session) return null
 	const current = await sessionEpoch(session.listenerId)
 	return current === session.epoch ? session.listenerId : null
-}
+})
 
 export async function requireListener(): Promise<number> {
 	const listenerId = await sessionListenerId()

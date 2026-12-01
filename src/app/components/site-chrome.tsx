@@ -1,5 +1,6 @@
 import { Button } from '@ui-sdk/react/button'
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { CONTACT_EMAIL } from '@/lib/site'
 import { Wordmark } from './wordmark'
 
@@ -11,7 +12,13 @@ export const ROW = `${COLUMNS} gap-y-10`
 
 export type HeaderVariant = 'default' | 'start' | 'signin' | 'account'
 
-export function SiteHeader({ variant = 'default' }: { variant?: HeaderVariant }) {
+export function SiteHeader({
+	variant = 'default',
+	actions,
+}: {
+	variant?: HeaderVariant
+	actions?: ReactNode
+}) {
 	const showSignIn = variant === 'default' || variant === 'start'
 	const showStart = variant === 'default' || variant === 'signin'
 	return (
@@ -26,19 +33,23 @@ export function SiteHeader({ variant = 'default' }: { variant?: HeaderVariant })
 				<Link href="/" className="no-underline" aria-label="Diffcast home">
 					<Wordmark className="text-xl" />
 				</Link>
-				{(showSignIn || showStart) && (
-					<div className="ml-auto flex items-center gap-5">
-						{showSignIn && (
-							<Link href="/signin" className="text-sm text-muted no-underline hover:text-fg">
-								Sign in
-							</Link>
-						)}
-						{showStart && (
-							<Button data-variant="solid" render={<Link href="/start" />}>
-								Start
-							</Button>
-						)}
-					</div>
+				{actions !== undefined ? (
+					<div className="ml-auto flex items-center gap-5">{actions}</div>
+				) : (
+					(showSignIn || showStart) && (
+						<div className="ml-auto flex items-center gap-5">
+							{showSignIn && (
+								<Link href="/signin" className="text-sm text-muted no-underline hover:text-fg">
+									Sign in
+								</Link>
+							)}
+							{showStart && (
+								<Button data-variant="solid" render={<Link href="/start" />}>
+									Start
+								</Button>
+							)}
+						</div>
+					)
 				)}
 			</div>
 		</header>

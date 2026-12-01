@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { CONTACT_EMAIL } from '@/lib/site'
-import { SiteFooter, SiteHeader } from '../components/site-chrome'
+import { SessionHeader } from '../components/session-chrome'
+import { SiteFooter } from '../components/site-chrome'
 
 export const metadata: Metadata = {
 	title: 'Privacy',
@@ -68,7 +69,7 @@ const SECTIONS = [
 export default function PrivacyPage() {
 	return (
 		<>
-			<SiteHeader />
+			<SessionHeader />
 			<main
 				id="content"
 				tabIndex={-1}
