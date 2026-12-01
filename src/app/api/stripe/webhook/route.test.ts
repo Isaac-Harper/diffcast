@@ -74,6 +74,8 @@ vi.mock('@/lib/billing/stripe', async (importOriginal) => {
 	}
 })
 
+vi.mock('@/lib/store/episodes', () => ({ latestEpisodeDate: async () => null }))
+
 vi.mock('@/lib/store/feed-tokens', () => ({
 	addFeedToken: async (listenerId: number, label: string) => {
 		state.tokens.push({ listenerId, label, revoked: false })
@@ -98,6 +100,8 @@ vi.mock('@/lib/store/billing', () => ({
 	upsertPaidListener: async (input: {
 		signupId: number
 		email: string
+		timezone: string
+		days: number[]
 		interests: string[]
 		customerId: string
 		subscription: { subscriptionId: string; status: string; periodEnd: Date | null }
@@ -121,7 +125,7 @@ vi.mock('@/lib/store/billing', () => ({
 		for (const signup of state.signups.values()) {
 			if (signup.id === input.signupId) signup.listener_id = listener.id
 		}
-		return listener.id
+		return { id: listener.id, timezone: input.timezone, days: input.days }
 	},
 	markSignupCompleted: async (signupId: number) => {
 		for (const signup of state.signups.values()) {
@@ -249,6 +253,9 @@ describe('stripe webhook', () => {
 		expect(state.mailer.sent).toHaveLength(1)
 		expect(state.mailer.sent[0]?.to).toBe('ana.lopez@example.com')
 		expect(state.mailer.sent[0]?.text).toMatch(/https:\/\/diffcast\.fm\/api\/feed\/[0-9a-f]{64}/)
+		expect(state.mailer.sent[0]?.text).toMatch(
+			/First episode: (Today|Tomorrow), \w+day, \w+ \d+, by 6:00 AM GMT\+1 \(/
+		)
 		expect(state.signups.get('cs_test_one')?.completed_at).toBe('now')
 	})
 

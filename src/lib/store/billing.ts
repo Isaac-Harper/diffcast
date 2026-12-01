@@ -27,6 +27,12 @@ export interface SubscriptionChange {
 	status: string
 }
 
+export interface PaidListener {
+	id: number
+	timezone: string
+	days: number[]
+}
+
 export async function createSignup(input: SignupInput): Promise<number> {
 	const rows = (await sql`
 		INSERT INTO signups (email, timezone, interests_text, stack_text, days)
@@ -64,7 +70,7 @@ export async function upsertPaidListener(input: {
 	days: number[]
 	customerId: string
 	subscription: SubscriptionState
-}): Promise<number> {
+}): Promise<PaidListener> {
 	const rows = (await sql`
 		WITH upserted AS (
 			INSERT INTO listeners (name, email, timezone, stack, days, stripe_customer_id,
@@ -77,7 +83,7 @@ export async function upsertPaidListener(input: {
 				stripe_subscription_id = EXCLUDED.stripe_subscription_id,
 				subscription_status = EXCLUDED.subscription_status,
 				current_period_end = EXCLUDED.current_period_end
-			RETURNING id, (xmax = 0) AS inserted
+			RETURNING id, timezone, days, (xmax = 0) AS inserted
 		), seeded AS (
 			INSERT INTO interests (listener_id, topic, sort)
 			SELECT upserted.id, seed.topic, (seed.sort - 1)::int
@@ -87,11 +93,11 @@ export async function upsertPaidListener(input: {
 			UPDATE signups SET listener_id = upserted.id FROM upserted
 			WHERE signups.id = ${input.signupId}
 		)
-		SELECT id FROM upserted
-	`) as { id: number }[]
+		SELECT id, timezone, days FROM upserted
+	`) as PaidListener[]
 	const row = rows[0]
 	if (!row) throw new Error('Listener upsert returned no row')
-	return row.id
+	return row
 }
 
 export async function markSignupCompleted(signupId: number): Promise<void> {

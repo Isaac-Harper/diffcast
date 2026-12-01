@@ -51,12 +51,14 @@ export function welcomeEmail(input: {
 	to: string
 	feedUrl: string
 	pageUrl: string
+	firstEpisode: string
 }): EmailMessage {
 	return message(input.to, 'Your Diffcast feed is ready', 'Welcome to Diffcast', [
 		link('Your feed URL', input.feedUrl),
 		paragraph(
-			'Paste it into Apple Podcasts (Library, the ••• menu, Follow a Show by URL), Overcast (+, Add URL) or Pocket Casts (Search, then paste). Your first episode arrives early on the next morning you picked.'
+			'Paste it into Apple Podcasts (Library, the ••• menu, Follow a Show by URL), Overcast (+, Add URL) or Pocket Casts (Search, then paste).'
 		),
+		paragraph(`First episode: ${input.firstEpisode}.`),
 		link('Your episodes', input.pageUrl),
 		paragraph(
 			'Keep both links private. To change interests, days or billing, sign in with this address:'

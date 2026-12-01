@@ -154,7 +154,11 @@ describe('emails and links', () => {
 			to: 'ana@example.com',
 			feedUrl: 'https://diffcast.fm/api/feed/abc',
 			pageUrl: 'https://diffcast.fm/l/abc?a=1&b=2',
+			firstEpisode: 'Tomorrow, Thursday, November 19, by 6:00 AM PST (daily news)',
 		})
+		expect(email.text).toContain(
+			'First episode: Tomorrow, Thursday, November 19, by 6:00 AM PST (daily news).'
+		)
 		expect(email.text).toContain('https://diffcast.fm/api/feed/abc')
 		expect(email.text).toContain('https://diffcast.fm/l/abc?a=1&b=2')
 		expect(email.html).toContain('https://diffcast.fm/l/abc?a=1&amp;b=2')
