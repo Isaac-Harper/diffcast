@@ -45,6 +45,7 @@ export async function startCheckout(_previous: StartResult, form: FormData): Pro
 		metadata: { ...PROJECT_METADATA, signup_id: String(signupId) },
 		subscription_data: { metadata: { ...PROJECT_METADATA } },
 		allow_promotion_codes: true,
+		custom_text: { submit: { message: 'Cancel any time. Full refund within 7 days.' } },
 		integration_identifier: INTEGRATION_IDENTIFIER,
 		success_url: `${origin}/welcome?session_id={CHECKOUT_SESSION_ID}`,
 		cancel_url: `${origin}/start?canceled=1`,

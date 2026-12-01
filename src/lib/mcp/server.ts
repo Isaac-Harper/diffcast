@@ -90,7 +90,7 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 		{
 			title: 'Get interests',
 			description:
-				'Read the listener’s interests in priority order, each with an optional take and note.',
+				'Read the listener’s interests in priority order, each with an optional take and note. An interest can be any topic they follow, tech or not.',
 			inputSchema: noInput,
 			annotations: READ_ONLY,
 		},
@@ -101,7 +101,7 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 		{
 			title: 'Replace interests',
 			description:
-				'Replace the whole interest list, most important first. A take is where the listener stands; a note is anything else the hosts should know. Keep at least one.',
+				'Replace the whole interest list, most important first. An interest can be any topic: a technology, a sports team, a city, a market, a field of science. A take is where the listener stands; a note is anything else the hosts should know. Keep at least one.',
 			inputSchema: setInterestsInput,
 			annotations: { ...WRITES, destructiveHint: true },
 		},
@@ -111,7 +111,8 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 		'add_interest',
 		{
 			title: 'Add an interest',
-			description: 'Add one interest at the end of the list.',
+			description:
+				'Add one interest at the end of the list. It can be any topic: a technology, a sports team, a city, a market, a field of science.',
 			inputSchema: addInterestInput,
 			annotations: WRITES,
 		},

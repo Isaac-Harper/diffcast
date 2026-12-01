@@ -2,8 +2,7 @@
 
 import { Analytics } from '@vercel/analytics/next'
 import type { BeforeSendEvent } from '@vercel/analytics/next'
-import { useEffect, useRef } from 'react'
-import type { ComponentProps } from 'react'
+import { useEffect } from 'react'
 import { EVENTS_PATH, publicAnalyticsUrl } from '@/lib/events'
 import type { BrowserEventKind } from '@/lib/events'
 
@@ -16,20 +15,6 @@ export function RecordOnView({ kind }: { kind: BrowserEventKind }) {
 		recordBrowserEvent(kind)
 	}, [kind])
 	return null
-}
-
-export function SampleAudio(props: Omit<ComponentProps<'audio'>, 'onPlay'>) {
-	const recorded = useRef(false)
-	return (
-		<audio
-			{...props}
-			onPlay={() => {
-				if (recorded.current) return
-				recorded.current = true
-				recordBrowserEvent('sample_play')
-			}}
-		/>
-	)
 }
 
 function publicOnly(event: BeforeSendEvent): BeforeSendEvent | null {

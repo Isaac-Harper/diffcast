@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { NextEpisode, TopicChips } from '@/app/components/next-episode'
+import { NextEpisode, InterestChips } from '@/app/components/next-episode'
 import { SiteFooter, SiteHeader } from '@/app/components/site-chrome'
 import { welcomeState } from '@/lib/billing/welcome'
 import { latestEpisodeDate } from '@/lib/store/episodes'
@@ -68,13 +68,13 @@ async function WelcomeView({
 }
 
 async function FirstEpisode({ listenerId }: { listenerId: number }) {
-	const [listener, topics, latest] = await Promise.all([
+	const [listener, interests, latest] = await Promise.all([
 		getListener(listenerId),
 		activeInterests([listenerId]),
 		latestEpisodeDate(listenerId),
 	])
 	if (!listener) throw new Error(`Welcome listener ${listenerId} is missing`)
-	const covered = topics.get(listenerId) ?? []
+	const covered = interests.get(listenerId) ?? []
 	return (
 		<section className="card space-y-4" aria-label="First episode">
 			<NextEpisode
@@ -83,13 +83,13 @@ async function FirstEpisode({ listenerId }: { listenerId: number }) {
 				label={latest === null ? 'Your first episode' : 'Your next episode'}
 			/>
 			<div className="space-y-2 text-sm">
-				<TopicChips topics={covered.map((interest) => interest.topic)} />
+				<InterestChips interests={covered.map((interest) => interest.topic)} />
 				<p className="text-pretty text-muted">
 					{listener.stack.length === 0
-						? 'No stack yet. Add one from your account and the show covers releases in your packages.'
+						? 'No stack yet. Add one from your account to hear about releases in your packages.'
 						: `Plus a segment on days one of your ${listener.stack.length} packages ships a release.`}{' '}
-					Change topics or days on your listener page (the link below) any time before the episode
-					is made.
+					Change interests or days on your episodes page (the link below) any time before the
+					episode is made.
 				</p>
 			</div>
 		</section>

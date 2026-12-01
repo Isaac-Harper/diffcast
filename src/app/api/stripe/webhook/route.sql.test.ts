@@ -98,8 +98,7 @@ async function startCheckout(email: string, customer = unique('cus')) {
 	const signupId = await createSignup({
 		email,
 		timezone: 'Europe/Berlin',
-		topics: ['Rust', 'WebAssembly'],
-		interestsText: 'Rust and WebAssembly',
+		interestsText: 'Rust and WebAssembly\nGolden State Warriors, world news',
 		stackText: 'npm:next',
 		days: [1, 3, 5],
 	})
@@ -157,7 +156,7 @@ describe('stripe webhook on the real schema', () => {
 			name: 'Ana Lopez',
 			email: 'ana.lopez@example.com',
 			timezone: 'Europe/Berlin',
-			focus: 'Rust and WebAssembly',
+			focus: '',
 			stack: [{ ecosystem: 'npm', name: 'next' }],
 			days: [1, 3, 5],
 			comped: false,
@@ -170,7 +169,11 @@ describe('stripe webhook on the real schema', () => {
 			`SELECT topic FROM interests WHERE listener_id = $1 ORDER BY sort`,
 			[listenerId]
 		)
-		expect(interests.map((row) => row['topic'])).toEqual(['Rust', 'WebAssembly'])
+		expect(interests.map((row) => row['topic'])).toEqual([
+			'Rust and WebAssembly',
+			'Golden State Warriors',
+			'world news',
+		])
 		expect(await signupRow(signupId)).toEqual({ listener_id: listenerId, completed: true })
 		expect(fakes.taggedCustomers).toEqual([session.customer])
 

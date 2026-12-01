@@ -56,13 +56,10 @@ export function InterestsEditor({ initial }: { initial: readonly InterestRow[] }
 		<div className="space-y-3">
 			<input type="hidden" name={INTERESTS_MARKER} value="1" />
 			<p className="max-w-[62ch] text-sm leading-6 text-pretty text-muted">
-				Interests decide which stories make an episode, most important first. A take is where you
-				stand on a topic, in a sentence: the hosts keep it in mind and will sometimes argue the
-				other side. A note is anything else they should know, such as what to skip.
+				Most important first. A take is where you stand; the hosts will sometimes argue the other
+				side. A note is anything else, such as what to skip.
 			</p>
-			{rows.length === 0 && (
-				<p className="text-sm text-muted">No interests yet. Add one to shape the episodes.</p>
-			)}
+			{rows.length === 0 && <p className="text-sm text-muted">No interests yet.</p>}
 			<ol className="space-y-3">
 				{rows.map((row, index) => {
 					const name = row.topic.trim() || `interest ${index + 1}`
@@ -85,7 +82,7 @@ export function InterestsEditor({ initial }: { initial: readonly InterestRow[] }
 								<Input
 									name={INTEREST_FIELDS.topic}
 									aria-label={`Topic ${index + 1}`}
-									placeholder="A topic, tool, company or field"
+									placeholder="A team, place, market, tool or company"
 									maxLength={MAX_TOPIC}
 									autoComplete="off"
 									value={row.topic}

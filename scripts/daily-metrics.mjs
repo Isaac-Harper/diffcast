@@ -60,9 +60,9 @@ try {
 			)
 		: 'n/a'
 	await client.query('ROLLBACK')
-	if (!hasEvents) console.error('events table missing (migration 010 not applied): visits is n/a')
+	if (!hasEvents) console.error('events table missing (migration 009 not applied): visits is n/a')
 	if (!hasServiceEnded)
-		console.error('listeners.service_ended_at missing (migration 009 not applied): churned is n/a')
+		console.error('listeners.service_ended_at missing (migration 008 not applied): churned is n/a')
 	console.error(`day ${day} (America/Los_Angeles)`)
 	console.log(
 		`visits ${visits}, signups ${signups}, checkouts ${checkouts}, paid ${paidNow} (+${paidYesterday}), churned ${churned}`

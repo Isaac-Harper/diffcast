@@ -6,15 +6,14 @@ import { SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
 	title: 'Connect your agent',
-	description:
-		'Connect Claude Code, Cursor or claude.ai to Diffcast so your coding agent keeps your episodes following your work.',
+	description: 'Connect Claude Code, Cursor or claude.ai so your episodes follow your work.',
 	alternates: { canonical: '/agents' },
 }
 
 const TOOLS = [
 	{
 		name: 'push_context',
-		does: 'Saves what you are working on: a project alias, its packages, the topics it touches and a one line summary. The next episode leans into them.',
+		does: 'Saves what you are working on: a project alias, its packages, the topics it touches and a one line summary. The next episode uses them.',
 	},
 	{ name: 'list_context', does: 'Shows the work context Diffcast holds for you.' },
 	{ name: 'clear_context', does: 'Deletes the work context for one project, or all of it.' },
@@ -45,18 +44,15 @@ export default function AgentsPage() {
 				<p className="font-mono text-sm text-muted">Remote MCP server</p>
 				<h1 className="mt-3 text-title font-semibold text-balance">Connect your agent</h1>
 				<p className="mt-5 text-lg leading-8 text-pretty text-muted">
-					Your coding agent knows what you are building this week. Connect it to Diffcast and it can
-					tell us, so tomorrow&apos;s episode covers the packages and problems you are actually on,
-					without you editing a list.
+					Your coding agent can tell Diffcast what you are working on, so tomorrow&apos;s episode
+					covers it. Work context adds to what you follow; it does not replace it.
 				</p>
 
 				<section className="mt-12 space-y-4">
 					<h2 className="text-xl font-semibold tracking-tight">Set it up</h2>
 					<p className="leading-7 text-pretty">
-						You need an active subscription. Add the server to your agent, and the first time it
-						connects your browser opens Diffcast to ask you to allow it. If you are not signed in,
-						Diffcast emails you a sign in link; open it in the same browser and you come straight
-						back to finish.
+						Needs an active subscription. The first connection opens Diffcast in your browser to ask
+						permission.
 					</p>
 					<div className="rounded-card border border-line bg-surface p-6">
 						<AgentSetup origin={SITE_URL} />
@@ -84,15 +80,20 @@ export default function AgentsPage() {
 						</table>
 					</div>
 					<h3 className="pt-2 font-medium">It cannot</h3>
-					<ul className="space-y-1.5 text-pretty text-muted">
+					<ul className="space-y-1.5 text-pretty">
 						{CANNOT.map((item) => (
-							<li key={item}>{item}</li>
+							<li key={item} className="flex gap-3">
+								<span aria-hidden="true" className="font-mono text-del select-none">
+									-
+								</span>
+								<span>{item}</span>
+							</li>
 						))}
 					</ul>
 				</section>
 
 				<section className="mt-12 space-y-4 leading-7 text-pretty">
-					<h2 className="text-xl font-semibold tracking-tight">What it stores, and for how long</h2>
+					<h2 className="text-xl font-semibold tracking-tight">What it stores</h2>
 					<p>
 						Work context is the project alias, up to 200 package names, up to 20 topics and a
 						summary of at most 300 characters. Each entry is kept for 30 days from its last update,
@@ -101,13 +102,9 @@ export default function AgentsPage() {
 					<p>
 						Project names and summaries are never spoken or written in an episode. The writing
 						service only sees them as &quot;private project 1&quot; and similar, and a script that
-						names one is rejected and rewritten. Packages and topics are what shape the episode.
+						names one is rejected and rewritten.
 					</p>
-					<p>
-						Your agent can push context at most 60 times a day. Never send code, secrets or client
-						names: Diffcast rejects anything that does not look like a plain package name or plain
-						words.
-					</p>
+					<p>At most 60 pushes a day. Code, secrets and client names are rejected.</p>
 				</section>
 
 				<section className="mt-12 space-y-4 leading-7 text-pretty">
@@ -117,9 +114,7 @@ export default function AgentsPage() {
 						<Link href="/account" className="font-medium">
 							your account
 						</Link>{' '}
-						and press Disconnect next to the agent under Connected agents. Its access stops at once.
-						Access tokens last an hour and renew for up to 60 days of use; disconnecting ends them
-						all.
+						and press Disconnect next to the agent under Connected agents. Access stops at once.
 					</p>
 				</section>
 			</main>

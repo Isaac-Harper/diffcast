@@ -2,8 +2,8 @@ import { CopyButton } from './copy-button'
 
 function Snippet({ label, value }: { label: string; value: string }) {
 	return (
-		<div className="flex items-start gap-2">
-			<pre className="min-w-0 flex-1 rounded-control border border-line bg-sunken px-2.5 py-2 font-mono text-xs break-all whitespace-pre-wrap">
+		<div className="flex items-start gap-2 rounded-control border border-line bg-sunken p-1 pl-2.5">
+			<pre className="min-w-0 flex-1 overflow-x-auto py-1.5 font-mono text-xs whitespace-pre">
 				{value}
 			</pre>
 			<CopyButton value={value} label={label} />
@@ -46,9 +46,6 @@ export function AgentSetup({ origin }: { origin: string }) {
 				</p>
 				<Snippet label="MCP server URL" value={url} />
 			</div>
-			<p className="text-muted">
-				Each one opens Diffcast in your browser once to ask for your permission.
-			</p>
 		</div>
 	)
 }
