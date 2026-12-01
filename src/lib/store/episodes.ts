@@ -5,7 +5,7 @@ import type { EpisodeDetail, FeedEpisode } from '../episode-types'
 export interface RecentEpisode {
 	date: string
 	title: string
-	segments: { heading: string; packages: string[]; urls: string[] }[]
+	segments: { heading: string; topics: string[]; packages: string[]; urls: string[] }[]
 }
 
 export interface EpisodeListRow {
@@ -85,6 +85,7 @@ export async function recentEpisodes(listenerId: number, limit: number): Promise
 		title: row.title,
 		segments: row.segments.map((segment) => ({
 			heading: segment.heading,
+			topics: segment.topics ?? [],
 			packages: segment.packages,
 			urls: segment.sources.map((source) => source.url),
 		})),
@@ -130,6 +131,7 @@ export async function recentEpisodesForListeners(
 			title: row.title,
 			segments: row.segments.map((segment) => ({
 				heading: segment.heading,
+				topics: segment.topics ?? [],
 				packages: segment.packages,
 				urls: segment.sources.map((source) => source.url),
 			})),

@@ -49,6 +49,19 @@ describe('first episode', () => {
 			)
 		).toEqual([{ listener: listeners[1], date: '2026-11-17', format: 'daily' }])
 	})
+
+	it('runs immediately when an admin queues force_run_on, even outside the morning window or on rerun', () => {
+		const queued = { id: 1, timezone: LA, days: [1, 2, 3, 4, 5], force_run_on: '2026-11-21' }
+		const afternoon = new Date('2026-11-21T15:30:00-08:00')
+		expect(
+			selectDue(
+				[queued],
+				afternoon,
+				() => true,
+				() => false
+			)
+		).toEqual([{ listener: queued, date: '2026-11-21', format: 'weekly_recap', forced: true }])
+	})
 })
 
 describe('overdue candidates', () => {

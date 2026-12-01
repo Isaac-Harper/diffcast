@@ -89,3 +89,38 @@ export async function countPush(listenerId: number): Promise<number | null> {
 	`) as { push_count: number }[]
 	return rows[0]?.push_count ?? null
 }
+
+export interface AdminWorkContextSummary {
+	listenerId: number
+	listenerName: string
+	projectCount: number
+	packageCount: number
+	topicCount: number
+	lastUpdatedAt: string | null
+	pushesToday: number
+}
+
+export async function listAdminWorkContextSummary(): Promise<AdminWorkContextSummary[]> {
+	return (await sql`
+		SELECT l.id AS "listenerId", l.name AS "listenerName",
+			coalesce(wc.project_count, 0)::int AS "projectCount",
+			coalesce(wc.package_count, 0)::int AS "packageCount",
+			coalesce(wc.topic_count, 0)::int AS "topicCount",
+			wc.last_updated_at::text AS "lastUpdatedAt",
+			coalesce(u.push_count, 0)::int AS "pushesToday"
+		FROM listeners l
+		LEFT JOIN (
+			SELECT listener_id,
+				count(*)::int AS project_count,
+				coalesce(sum(cardinality(packages)), 0)::int AS package_count,
+				coalesce(sum(cardinality(topics)), 0)::int AS topic_count,
+				max(updated_at) AS last_updated_at
+			FROM work_context
+			WHERE expires_at > now()
+			GROUP BY listener_id
+		) wc ON wc.listener_id = l.id
+		LEFT JOIN mcp_usage u ON u.listener_id = l.id AND u.day = current_date
+		WHERE wc.project_count IS NOT NULL OR u.push_count IS NOT NULL
+		ORDER BY wc.last_updated_at DESC NULLS LAST, l.name
+	`) as AdminWorkContextSummary[]
+}

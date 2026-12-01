@@ -18,6 +18,7 @@ const sampleSchema = z.object({
 				heading: z.string().min(1),
 				topic: z.string().min(1).optional(),
 				challenges: z.string().min(1).optional(),
+				startSeconds: z.number().int().min(0).optional(),
 				sources: z.array(sourceSchema).min(1),
 			})
 		)

@@ -8,7 +8,7 @@ import type { ClipRenderer } from './clips.ts'
 import { roundUsd } from './gateway-cost.ts'
 import type { JobClient } from './job-api.ts'
 import { log } from './log.ts'
-import { mixEpisode, probeMix } from './mix.ts'
+import { applySegmentStarts, mixEpisode, probeMix } from './mix.ts'
 import type { MixedEpisode } from './mix.ts'
 import type { ResearchRecord, Researcher } from './research.ts'
 import { savedResearchNotesSchema } from './research-notes.ts'
@@ -176,6 +176,14 @@ export async function produceEpisode(
 		}
 	})()
 
+	const finalEpisode =
+		Object.keys(mixed.segmentStarts).length > 0
+			? { ...episode, segments: applySegmentStarts(episode.segments, mixed.segmentStarts) }
+			: episode
+	if (finalEpisode !== episode) {
+		await writeJsonFile(join(directory, 'episode.json'), finalEpisode)
+	}
+
 	if (options.stopAfterMix) {
 		log(`listener ${listenerId}: stopping after mix (${mixed.file})`)
 		return
@@ -193,13 +201,13 @@ export async function produceEpisode(
 
 	await inStep('save', async () => {
 		const response = await services.jobs.saveEpisode({
-			...episode,
+			...finalEpisode,
 			listenerId,
 			date,
 			metrics:
 				services.metrics.kind === 'zeroed'
 					? zeroedMetrics(services.metrics.model)
-					: buildMetrics(research.record, written.record, tts, episode),
+					: buildMetrics(research.record, written.record, tts, finalEpisode),
 			audioUrl,
 			audioBytes: mixed.bytes,
 			durationSeconds: mixed.durationSeconds,

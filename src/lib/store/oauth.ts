@@ -270,3 +270,26 @@ export async function revokeListenerGrant(listenerId: number, grantId: number): 
 	await revokeGrant(grantId)
 	return true
 }
+
+export interface AdminMcpGrant {
+	id: number
+	listenerId: number
+	listenerName: string
+	clientName: string
+	scope: string
+	createdAt: string
+	lastUsedAt: string | null
+}
+
+export async function listAdminMcpGrants(): Promise<AdminMcpGrant[]> {
+	return (await sql`
+		SELECT g.id, g.listener_id AS "listenerId", l.name AS "listenerName",
+			c.name AS "clientName", g.scope, g.created_at::text AS "createdAt",
+			g.last_used_at::text AS "lastUsedAt"
+		FROM oauth_grants g
+		JOIN listeners l ON l.id = g.listener_id
+		JOIN oauth_clients c ON c.id = g.client_id
+		WHERE g.revoked_at IS NULL
+		ORDER BY coalesce(g.last_used_at, g.created_at) DESC, g.id DESC
+	`) as AdminMcpGrant[]
+}

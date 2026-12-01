@@ -12,8 +12,10 @@ import { stackToLines } from '@/lib/stack-parser'
 import { listFeedTokens } from '@/lib/store/feed-tokens'
 import { listInterests } from '@/lib/store/interests'
 import { getListener } from '@/lib/store/listeners'
+import { listGrants } from '@/lib/store/oauth'
+import { listWorkContext } from '@/lib/store/work-context'
 import { COMMON_TIME_ZONES } from '@/lib/time'
-import { revokeToken, toggleListener } from '../actions'
+import { cancelQueuedEpisode, queueEpisodeNow, revokeToken, toggleListener } from '../actions'
 import { IssueToken } from '../issue-token'
 import { ListenerForm } from '../listener-form'
 import { requireSession } from '@/lib/auth'
@@ -28,9 +30,11 @@ export default async function ListenerPage({
 	const id = wholeId((await params).id)
 	const listener = id === null ? null : await getListener(id)
 	if (!listener) notFound()
-	const [tokens, interests, query] = await Promise.all([
+	const [tokens, interests, grants, contexts, query] = await Promise.all([
 		listFeedTokens(listener.id),
 		listInterests(listener.id),
+		listGrants(listener.id),
+		listWorkContext(listener.id),
 		searchParams,
 	])
 
@@ -69,25 +73,49 @@ export default async function ListenerPage({
 						)}
 					</p>
 				</div>
-				{listener.active ? (
-					<ConfirmAction
-						action={toggleListener}
-						fields={{ id: String(listener.id), active: 'false' }}
-						trigger="Deactivate"
-						title={`Deactivate ${listener.name}?`}
-						description="The generator stops making episodes for this listener and their feed stops working until reactivated."
-						confirmLabel="Stop their episodes"
-						doneMessage="Listener deactivated."
-						destructive
-					/>
-				) : (
-					<form action={toggleListener}>
-						<input type="hidden" name="id" value={listener.id} />
-						<input type="hidden" name="active" value="true" />
-						<SubmitButton>Reactivate</SubmitButton>
-					</form>
-				)}
+				<div className="flex flex-wrap items-center gap-2">
+					{listener.active &&
+						(listener.force_run_on ? (
+							<form action={cancelQueuedEpisode}>
+								<input type="hidden" name="id" value={listener.id} />
+								<SubmitButton variant="quiet">
+									Cancel queued run ({listener.force_run_on})
+								</SubmitButton>
+							</form>
+						) : (
+							<form action={queueEpisodeNow}>
+								<input type="hidden" name="id" value={listener.id} />
+								<SubmitButton>Queue episode now</SubmitButton>
+							</form>
+						))}
+					{listener.active ? (
+						<ConfirmAction
+							action={toggleListener}
+							fields={{ id: String(listener.id), active: 'false' }}
+							trigger="Deactivate"
+							title={`Deactivate ${listener.name}?`}
+							description="The generator stops making episodes for this listener and their feed stops working until reactivated."
+							confirmLabel="Stop their episodes"
+							doneMessage="Listener deactivated."
+							destructive
+						/>
+					) : (
+						<form action={toggleListener}>
+							<input type="hidden" name="id" value={listener.id} />
+							<input type="hidden" name="active" value="true" />
+							<SubmitButton>Reactivate</SubmitButton>
+						</form>
+					)}
+				</div>
 			</header>
+
+			{listener.force_run_on && (
+				<p className="card text-sm text-muted">
+					Episode queued for <span className="font-mono text-fg">{listener.force_run_on}</span>. The
+					generator on fw13 picks it up on the next hourly :05 run (replaces any existing episode
+					for that date).
+				</p>
+			)}
 
 			{query['saved'] && <FormStatus status="saved" message="Saved." />}
 
@@ -106,6 +134,35 @@ export default async function ListenerPage({
 				stackLines={stackToLines(listener.stack)}
 				timeZones={COMMON_TIME_ZONES}
 			/>
+
+			<section className="space-y-3" aria-labelledby="mcp-heading">
+				<div className="flex items-baseline justify-between gap-2">
+					<h2 id="mcp-heading" className="text-lg font-semibold">
+						Connected agents &amp; work context
+					</h2>
+					<Link href="/admin/mcp" className="text-sm text-muted underline">
+						All MCP activity
+					</Link>
+				</div>
+				<div className="card space-y-2 text-sm">
+					<p>
+						<span className="font-medium">OAuth grants:</span>{' '}
+						{grants.length === 0
+							? 'None'
+							: grants
+									.map(
+										(grant) => `${grant.clientName} (last used ${formatInstant(grant.lastUsedAt)})`
+									)
+									.join(', ')}
+					</p>
+					<p>
+						<span className="font-medium">Active work context:</span>{' '}
+						{contexts.length === 0
+							? 'None'
+							: `${contexts.length} project(s), ${contexts.reduce((sum, item) => sum + item.packages.length, 0)} package(s), ${contexts.reduce((sum, item) => sum + item.topics.length, 0)} topic(s) · updated ${formatInstant(contexts[0]?.updatedAt ?? null)}`}
+					</p>
+				</div>
+			</section>
 
 			<section className="space-y-4" aria-labelledby="tokens-heading">
 				<h2 id="tokens-heading" className="text-lg font-semibold">

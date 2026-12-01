@@ -41,6 +41,12 @@ export const segmentSchema = z.object({
 	topics: z.array(z.string().trim().min(1).max(100)).max(10),
 	packages: z.array(z.string().trim().min(1).max(214)).max(20),
 	sources: z.array(sourceSchema).min(1).max(20),
+	startSeconds: z
+		.number()
+		.int()
+		.min(0)
+		.max(60 * 60)
+		.optional(),
 })
 
 export const quietSegmentSchema = segmentSchema.extend({
@@ -82,7 +88,12 @@ export const recentEpisodeSchema = z.object({
 	date: day,
 	title: z.string(),
 	segments: z.array(
-		z.object({ heading: z.string(), packages: z.array(z.string()), urls: z.array(z.string()) })
+		z.object({
+			heading: z.string(),
+			topics: z.array(z.string()).default([]),
+			packages: z.array(z.string()),
+			urls: z.array(z.string()),
+		})
 	),
 })
 
@@ -90,6 +101,7 @@ export const interestSchema = z.object({
 	topic: z.string().trim().min(1).max(100),
 	take: z.string().trim().max(500).nullable(),
 	note: z.string().trim().max(500).nullable(),
+	lastCoveredOn: day.nullable().optional(),
 })
 
 export const workContextSchema = z.object({

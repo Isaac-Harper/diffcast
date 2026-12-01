@@ -9,14 +9,15 @@ import {
 	SliderTrack,
 } from '@ui-sdk/react/slider'
 import type { SliderValueChangeDetails } from '@ui-sdk/react/slider'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 type Status = 'ready' | 'loading' | 'failed'
 
 const MESSAGE: Record<Status, string> = { ready: '', loading: 'Loading', failed: 'Could not play' }
 
-function clock(seconds: number): string {
-	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+export function formatClock(seconds: number): string {
+	const whole = Math.max(0, Math.floor(seconds))
+	return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`
 }
 
 function count(amount: number, unit: string): string {
@@ -36,11 +37,13 @@ export function AudioPlayer({
 	durationSeconds,
 	label = 'Episode player',
 	onFirstPlay,
+	seekTarget = null,
 }: {
 	src: string
 	durationSeconds: number
 	label?: string
 	onFirstPlay?: () => void
+	seekTarget?: { seconds: number; key: number } | null
 }) {
 	const audio = useRef<HTMLAudioElement>(null)
 	const playRecorded = useRef(false)
@@ -56,11 +59,7 @@ export function AudioPlayer({
 		return audio.current
 	}
 
-	function toggle() {
-		if (!element().paused) {
-			element().pause()
-			return
-		}
+	function playAudio() {
 		element()
 			.play()
 			.catch((error: unknown) => {
@@ -69,10 +68,30 @@ export function AudioPlayer({
 			})
 	}
 
-	function seek(seconds: number) {
-		if (element().readyState === HTMLMediaElement.HAVE_NOTHING) pendingSeek.current = seconds
-		else element().currentTime = seconds
+	function toggle() {
+		if (!element().paused) {
+			element().pause()
+			return
+		}
+		playAudio()
 	}
+
+	function seek(seconds: number) {
+		const clamped = Math.max(0, Math.min(total, Math.floor(seconds)))
+		if (element().readyState === HTMLMediaElement.HAVE_NOTHING) pendingSeek.current = clamped
+		else element().currentTime = clamped
+	}
+
+	useEffect(() => {
+		if (!seekTarget || !audio.current) return
+		const clamped = Math.max(0, Math.min(total, Math.floor(seekTarget.seconds)))
+		if (audio.current.readyState === HTMLMediaElement.HAVE_NOTHING) pendingSeek.current = clamped
+		else audio.current.currentTime = clamped
+		audio.current.play().catch((error: unknown) => {
+			if (error instanceof DOMException && error.name === 'AbortError') return
+			setStatus('failed')
+		})
+	}, [seekTarget, total])
 
 	function change(seconds: number, details: SliderValueChangeDetails) {
 		setPosition(seconds)
@@ -113,6 +132,9 @@ export function AudioPlayer({
 				onPlaying={() => setStatus('ready')}
 				onError={() => setStatus('failed')}
 				onLoadedMetadata={loaded}
+				onSeeked={(event) => {
+					if (!dragging.current) setPosition(Math.floor(event.currentTarget.currentTime))
+				}}
 				onTimeUpdate={(event) => {
 					if (!dragging.current) setPosition(Math.floor(event.currentTarget.currentTime))
 				}}
@@ -145,8 +167,8 @@ export function AudioPlayer({
 				<span role="status">{MESSAGE[status]}</span>
 				{status === 'ready' && (
 					<span>
-						<span className="max-[359px]:hidden">{clock(position)} / </span>
-						{clock(total)}
+						<span className="max-[359px]:hidden">{formatClock(position)} / </span>
+						{formatClock(total)}
 					</span>
 				)}
 			</span>

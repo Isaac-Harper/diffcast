@@ -75,6 +75,34 @@ function windowLines(listener: DueListener): string[] {
 	return lines
 }
 
+export const STALE_INTEREST_DAYS = 7
+
+export function staleInterests(
+	listener: Pick<DueListener, 'date' | 'interests' | 'recent'>,
+	thresholdDays: number = STALE_INTEREST_DAYS
+): string[] {
+	const cutoff = addDays(listener.date, -thresholdDays)
+	const coveredByTopic = new Map<string, string>()
+	for (const episode of listener.recent) {
+		for (const segment of episode.segments) {
+			for (const topic of segment.topics ?? []) {
+				const key = topic.trim().toLowerCase()
+				const previous = coveredByTopic.get(key)
+				if (!previous || episode.date > previous) coveredByTopic.set(key, episode.date)
+			}
+		}
+	}
+	return listener.interests
+		.filter((interest) => {
+			const last =
+				interest.lastCoveredOn !== undefined
+					? interest.lastCoveredOn
+					: (coveredByTopic.get(interest.topic.trim().toLowerCase()) ?? null)
+			return last === null || last <= cutoff
+		})
+		.map((interest) => interest.topic)
+}
+
 function interestLines(listener: DueListener): string[] {
 	if (listener.interests.length === 0) {
 		return [
@@ -82,12 +110,21 @@ function interestLines(listener: DueListener): string[] {
 		]
 	}
 	const withTakes = listener.interests.filter((interest) => interest.take !== null)
-	return [
+	const lines = [
 		`Interests (${listener.interests.length}): ${listener.interests.map((interest) => interest.topic).join('; ')}.`,
 		withTakes.length
 			? `Interests with a take: ${withTakes.map((interest) => interest.topic).join('; ')}.`
 			: 'No interest has a take, so there is no stated position to challenge today.',
 	]
+	if (listener.interests.length > 5 && listener.recent.length > 0) {
+		const stale = staleInterests(listener)
+		if (stale.length > 0) {
+			lines.push(
+				`Due for rotation (not covered in the last ${STALE_INTEREST_DAYS} days): ${stale.join('; ')}.`
+			)
+		}
+	}
+	return lines
 }
 
 function workContextLines(listener: DueListener): string[] {

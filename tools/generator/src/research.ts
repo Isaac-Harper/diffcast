@@ -8,6 +8,8 @@ import { fetchPage } from './fetch-page.ts'
 import type { FetchedPage } from './fetch-page.ts'
 import { log } from './log.ts'
 import { modelFacingSchema } from './model-schema.ts'
+import { formatCachedTopicsSection, readCachedTopics, writeCachedTopics } from './research-cache.ts'
+import type { TopicCacheEntry } from './research-cache.ts'
 import { reconcileNotes, researchNotesSchema } from './research-notes.ts'
 import type { SavedResearchNotes, Source } from './research-notes.ts'
 
@@ -36,7 +38,12 @@ export type ResearchResult = { notes: SavedResearchNotes; record: ResearchRecord
 
 export type Researcher = { research(listener: DueListener): Promise<ResearchResult> }
 
-export type ResearchSettings = { gateway: Gateway; model: string; instructions: string }
+export type ResearchSettings = {
+	gateway: Gateway
+	model: string
+	instructions: string
+	cacheDirectory?: string
+}
 
 export type PageFetcher = (url: string) => Promise<FetchedPage>
 
@@ -89,12 +96,19 @@ function countSearches(toolCalls: { toolName: string }[]): number {
 	return toolCalls.filter((call) => call.toolName === 'parallel_search').length
 }
 
-export function buildResearchInput(listener: DueListener, limits: ResearchLimits): string {
-	return [
+export function buildResearchInput(
+	listener: DueListener,
+	limits: ResearchLimits,
+	cachedEntries: readonly TopicCacheEntry[] = []
+): string {
+	const sections = [
 		`Tool budget for this ${listener.format} episode: at most ${limits.searches} searches and ${limits.fetches} fetches. Plan them before you start.`,
 		'',
 		buildBrief(listener),
-	].join('\n')
+	]
+	const cachedSection = formatCachedTopicsSection(cachedEntries)
+	if (cachedSection) sections.push('', cachedSection)
+	return sections.join('\n')
 }
 
 export const WEEK_AHEAD_SEARCH_DAYS = 30
@@ -113,7 +127,20 @@ export function createResearcher(
 			const started = Date.now()
 			const budget: ToolBudget = { searches: 0, fetches: 0 }
 			const limits = RESEARCH_LIMITS[listener.format]
-			const fetched: Source[] = []
+			const cached =
+				settings.cacheDirectory && listener.format === 'daily'
+					? await readCachedTopics(
+							settings.cacheDirectory,
+							listener.date,
+							listener.interests.map((interest) => interest.topic)
+						)
+					: { entries: [], sources: [] }
+			const fetched: Source[] = [...cached.sources]
+			if (cached.entries.length > 0) {
+				log(
+					`listener ${listener.listenerId}: loaded ${cached.entries.length} cached topic(s) (${cached.sources.length} verified source(s))`
+				)
+			}
 			const tools = {
 				parallel_search: settings.gateway.tools.parallelSearch({
 					maxResults: 8,
@@ -128,7 +155,7 @@ export function createResearcher(
 			const result = await generateText({
 				model: settings.gateway(settings.model),
 				instructions: settings.instructions,
-				prompt: buildResearchInput(listener, limits),
+				prompt: buildResearchInput(listener, limits, cached.entries),
 				tools,
 				output: Output.object({ schema: modelFacingSchema(researchNotesSchema) }),
 				stopWhen: isStepCount(limits.steps),
@@ -141,6 +168,13 @@ export function createResearcher(
 				abortSignal: AbortSignal.timeout(RESEARCH_TIMEOUT_MS),
 			})
 			const notes = reconcileNotes(researchNotesSchema.parse(result.output), fetched)
+			if (settings.cacheDirectory && listener.format === 'daily') {
+				await writeCachedTopics(settings.cacheDirectory, listener, notes).catch((error: unknown) =>
+					log(
+						`warning: topic cache write failed: ${error instanceof Error ? error.message : String(error)}`
+					)
+				)
+			}
 			const record: ResearchRecord = {
 				model: settings.model,
 				inputTokens: result.totalUsage.inputTokens ?? 0,

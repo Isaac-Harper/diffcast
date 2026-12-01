@@ -20,7 +20,7 @@ async function main(): Promise<void> {
 	try {
 		const options = parseRunOptions(process.argv.slice(2))
 		const workDirectory = workDirectoryFrom(process.env)
-		const services = await createServices(options, process.env)
+		const services = await createServices(options, process.env, workDirectory)
 		await ensureDirectory(workDirectory)
 		await acquireLock(join(workDirectory, '.lock'))
 		const listeners = await selectListeners(options, services.jobs, workDirectory)

@@ -2,13 +2,12 @@ import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
-import { AudioPlayer } from '@/app/components/audio-player'
 import { CopyButton } from '@/app/components/copy-button'
 import { FeedbackForm } from '@/app/components/episode-feedback-form'
+import { EpisodePlayback } from '@/app/components/episode-playback'
 import { DaysForm, InterestsForm } from '@/app/components/listener-settings'
 import { NextEpisode } from '@/app/components/next-episode'
 import { ProductFeedbackForm } from '@/app/components/product-feedback-form'
-import { SegmentList } from '@/app/components/segment-list'
 import { SiteFooter, SiteHeader } from '@/app/components/site-chrome'
 import { feedAccess } from '@/lib/feed-access'
 import { episodeAudioUrl, feedUrl } from '@/lib/feed-tokens'
@@ -98,20 +97,20 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 				{episodes.map((episode) => {
 					const current = feedbackByEpisode.get(episode.id)
 					return (
-						<article key={episode.id} className="card space-y-4">
+						<article key={episode.id} id={`episode-${episode.id}`} className="card space-y-4">
 							<header className="space-y-1">
 								<p className="font-mono text-xs text-muted tabular-nums">
 									{formatDate(episode.published_on)} · {formatMinutes(episode.duration_seconds)}
 								</p>
 								<h2 className="text-lg font-semibold text-balance">{episode.title}</h2>
 							</header>
-							<AudioPlayer
-								src={episodeAudioUrl('', token, episode.id)}
+							<EpisodePlayback
+								audioSrc={episodeAudioUrl('', token, episode.id)}
 								durationSeconds={episode.duration_seconds}
-								label={`Player for ${episode.title}`}
+								title={episode.title}
+								summary={episode.summary}
+								segments={episode.segments}
 							/>
-							<p className="text-pretty">{episode.summary}</p>
-							<SegmentList segments={episode.segments} />
 							<FeedbackForm
 								action={submitFeedback}
 								hidden={{ token }}

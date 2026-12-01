@@ -4,7 +4,7 @@ import { blobStoreId, isBlobUrl } from '@/lib/blob-rules'
 import { badJson, invalidBody, readJson } from '@/lib/http'
 import { checkJobRequest } from '@/lib/job-auth'
 import { upsertEpisode } from '@/lib/store/episodes'
-import { listenerExists } from '@/lib/store/listeners'
+import { clearForcedRun, listenerExists } from '@/lib/store/listeners'
 import { recordRunOk } from '@/lib/store/runs'
 
 export const maxDuration = 30
@@ -31,6 +31,7 @@ export async function POST(request: Request): Promise<Response> {
 	}
 
 	const saved = await upsertEpisode(body)
+	await clearForcedRun(body.listenerId, body.date)
 	if (saved.oldAudioUrl && saved.oldAudioUrl !== body.audioUrl) await deleteAudio(saved.oldAudioUrl)
 	await recordRunOk(body.listenerId, body.date, saved.replaced ? 'replaced' : 'saved')
 	return Response.json({ id: saved.id, replaced: saved.replaced })

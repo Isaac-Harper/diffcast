@@ -32,7 +32,8 @@ function refuseUpload(): Promise<string> {
 
 export async function createServices(
 	options: RunOptions,
-	environment: Environment
+	environment: Environment,
+	workDirectory?: string
 ): Promise<PipelineServices> {
 	if (options.dryRun) {
 		return {
@@ -68,14 +69,18 @@ export async function createServices(
 	const jobs = createHttpJobClient({ url: config.jobUrl, token: config.jobToken })
 	return {
 		jobs,
-		...(await createGatewayStages(config)),
+		...(await createGatewayStages(
+			config,
+			workDirectory ? join(workDirectory, 'topic-cache') : undefined
+		)),
 		upload: (listenerId, date, mixed) => uploadEpisode(jobs, listenerId, date, mixed),
 		metrics: { kind: 'measured' },
 	}
 }
 
 async function createGatewayStages(
-	config: GatewayConfig
+	config: GatewayConfig,
+	cacheDirectory?: string
 ): Promise<Pick<PipelineServices, 'researcher' | 'writer' | 'renderer'>> {
 	const gateway = createGateway({ apiKey: config.gatewayApiKey })
 	const prompt = (name: string) => readFile(join(PACKAGE_DIRECTORY, name), 'utf8')
@@ -84,6 +89,7 @@ async function createGatewayStages(
 			gateway,
 			model: config.researchModel,
 			instructions: await prompt('research-prompt.md'),
+			cacheDirectory,
 		}),
 		writer: createWriter({
 			gateway,

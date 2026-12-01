@@ -58,6 +58,7 @@ vi.mock('@/lib/store/listeners', () => ({
 	listServedListeners: async () => state.listeners.filter(isServed),
 	getListener: async (id: number) => state.listeners.find((listener) => listener.id === id) ?? null,
 	listenerExists: async (id: number) => state.listeners.some((listener) => listener.id === id),
+	clearForcedRun: async () => {},
 }))
 vi.mock('@/lib/store/interests', () => ({
 	activeInterests: async (listenerIds: number[]) =>
@@ -109,7 +110,7 @@ vi.mock('@/lib/store/episodes', () => ({
 					{
 						date: '2026-11-13',
 						title: 'Friday',
-						segments: [{ heading: 'h', packages: ['next'], urls: [] }],
+						segments: [{ heading: 'h', topics: [], packages: ['next'], urls: [] }],
 					},
 				],
 			])
@@ -392,14 +393,19 @@ describe('job api bodies', () => {
 				stack: [{ name: 'next', ecosystem: 'npm' }],
 				focus: 'APIs',
 				interests: [
-					{ topic: 'AI models and agents', take: 'Agents are overhyped', note: null },
-					{ topic: 'Open source', take: null, note: 'Licensing fights' },
+					{
+						topic: 'AI models and agents',
+						take: 'Agents are overhyped',
+						note: null,
+						lastCoveredOn: null,
+					},
+					{ topic: 'Open source', take: null, note: 'Licensing fights', lastCoveredOn: null },
 				],
 				recent: [
 					{
 						date: '2026-11-13',
 						title: 'Friday',
-						segments: [{ heading: 'h', packages: ['next'], urls: [] }],
+						segments: [{ heading: 'h', topics: [], packages: ['next'], urls: [] }],
 					},
 				],
 				feedback: [{ date: '2026-11-13', note: 'More Rust' }],

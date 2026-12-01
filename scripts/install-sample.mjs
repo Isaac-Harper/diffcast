@@ -38,6 +38,7 @@ const details = {
 		heading: segment.heading,
 		...(segment.topics?.[0] ? { topic: segment.topics[0] } : {}),
 		...(segment.challenges ? { challenges: segment.challenges } : {}),
+		...(typeof segment.startSeconds === 'number' ? { startSeconds: segment.startSeconds } : {}),
 		sources: segment.sources,
 	})),
 }

@@ -24,9 +24,9 @@ export const DEFAULT_WELCOME_TRAILER: WelcomeTrailer = {
 	summary:
 		'Your private Diffcast feed is connected. Your first personalized episode arrives by 6:00 AM on your next scheduled day. Until then, listen to a sample episode to verify playback.',
 	audioPath: '/sample/diffcast-sample.mp3',
-	audioBytes: 6_871_367,
-	durationSeconds: 573,
-	publishedOn: '2026-11-30',
+	audioBytes: 6_706_704,
+	durationSeconds: 559,
+	publishedOn: '2026-12-01',
 }
 
 export function xmlEscape(value: string): string {
@@ -54,7 +54,7 @@ export function pubDate(date: string, timeZone: string, createdAt?: string): str
 	return scheduled.toUTCString()
 }
 
-export function episodeDescription(episode: FeedEpisode): string {
+export function episodeDescription(episode: FeedEpisode, feedbackUrl?: string): string {
 	const parts = [episode.summary]
 	for (const segment of episode.segments) {
 		parts.push(
@@ -63,10 +63,13 @@ export function episodeDescription(episode: FeedEpisode): string {
 			)
 		)
 	}
+	if (feedbackUrl) {
+		parts.push(`Rate this episode or adjust your topics: ${feedbackUrl}`)
+	}
 	return parts.join('\n\n')
 }
 
-export function episodeNotes(episode: FeedEpisode): string {
+export function episodeNotes(episode: FeedEpisode, feedbackUrl?: string): string {
 	const parts = [`<p>${xmlEscape(episode.summary)}</p>`]
 	for (const segment of episode.segments) {
 		parts.push(`<p><strong>${xmlEscape(segment.heading)}</strong></p>`)
@@ -75,6 +78,11 @@ export function episodeNotes(episode: FeedEpisode): string {
 			(source) => `<li><a href="${xmlEscape(source.url)}">${xmlEscape(source.title)}</a></li>`
 		)
 		parts.push(`<ul>${links.join('')}</ul>`)
+	}
+	if (feedbackUrl) {
+		parts.push(
+			`<p><a href="${xmlEscape(feedbackUrl)}">Rate this episode or adjust your topics</a></p>`
+		)
 	}
 	return parts.join('')
 }
@@ -117,13 +125,14 @@ function welcomeItem(origin: string, timeZone: string, trailer: WelcomeTrailer):
 function feedItem(origin: string, token: string, timeZone: string, episode: FeedEpisode): string {
 	const version = audioVersion(episode.audio_url)
 	const enclosure = `${episodeAudioUrl(origin, token, episode.id)}?v=${version}`
+	const feedbackUrl = `${origin}/account#episode-${episode.id}`
 	return `
 		<item>
 			<title>${xmlEscape(episode.title)}</title>
 			<guid isPermaLink="false">diffcast-${episode.id}-${version}</guid>
 			<pubDate>${pubDate(episode.published_on, timeZone, episode.created_at)}</pubDate>
-			<description>${xmlEscape(episodeDescription(episode))}</description>
-			<content:encoded>${cdata(episodeNotes(episode))}</content:encoded>
+			<description>${xmlEscape(episodeDescription(episode, feedbackUrl))}</description>
+			<content:encoded>${cdata(episodeNotes(episode, feedbackUrl))}</content:encoded>
 			<enclosure url="${xmlEscape(enclosure)}" length="${episode.audio_bytes}" type="audio/mpeg"/>
 			<itunes:duration>${durationTag(episode.duration_seconds)}</itunes:duration>
 			<itunes:explicit>false</itunes:explicit>

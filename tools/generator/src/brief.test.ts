@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DueListener } from '../../../shared/contract.ts'
-import { buildBrief, buildWriterInput, weekdayName, windowStart } from './brief.ts'
+import { buildBrief, buildWriterInput, staleInterests, weekdayName, windowStart } from './brief.ts'
 import type { SavedResearchNotes } from './research-notes.ts'
 
 describe('windowStart', () => {
@@ -161,7 +161,12 @@ describe('buildWriterInput', () => {
 					date: '2026-11-15',
 					title: 'Old episode',
 					segments: [
-						{ heading: 'Old story', packages: ['react'], urls: ['https://stale.example/old'] },
+						{
+							heading: 'Old story',
+							topics: ['Open source'],
+							packages: ['react'],
+							urls: ['https://stale.example/old'],
+						},
 					],
 				},
 			],
@@ -170,5 +175,25 @@ describe('buildWriterInput', () => {
 		const writerInput = buildWriterInput(withRecent, notes(['news']))
 		expect(writerInput).toContain('Old story')
 		expect(writerInput).not.toContain('https://stale.example/old')
+	})
+
+	it('flags interests due for rotation when a listener follows more than 5 topics', () => {
+		const many: DueListener = {
+			...base,
+			date: '2026-12-01',
+			interests: [
+				{ topic: 'AI agents', take: null, note: null, lastCoveredOn: '2026-11-30' },
+				{ topic: 'Next.js', take: null, note: null, lastCoveredOn: '2026-11-29' },
+				{ topic: 'Security', take: null, note: null, lastCoveredOn: '2026-11-28' },
+				{ topic: 'Open source', take: null, note: null, lastCoveredOn: '2026-11-27' },
+				{ topic: 'Fishing', take: null, note: null, lastCoveredOn: null },
+				{ topic: 'History', take: null, note: null, lastCoveredOn: '2026-11-20' },
+			],
+			recent: [{ date: '2026-11-30', title: 'Monday', segments: [] }],
+		}
+		expect(staleInterests(many)).toEqual(['Fishing', 'History'])
+		expect(buildBrief(many)).toContain(
+			'Due for rotation (not covered in the last 7 days): Fishing; History.'
+		)
 	})
 })

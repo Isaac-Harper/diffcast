@@ -21,6 +21,7 @@ export interface Listener {
 	service_ended_at: string | null
 	stripe_customer_id: string | null
 	stripe_subscription_id: string | null
+	force_run_on?: string | null
 }
 
 export interface ListenerSummary extends Listener {
@@ -43,7 +44,8 @@ export async function listServedListeners(): Promise<Listener[]> {
 	return (await sql`
 		SELECT l.id, l.name, l.email, l.timezone, l.stack, l.focus, l.minutes, l.days, l.active, l.comped,
 			l.subscription_status, l.current_period_end::text, l.cancel_at::text,
-			l.cancel_requested_at::text, l.service_ended_at::text, l.stripe_customer_id, l.stripe_subscription_id
+			l.cancel_requested_at::text, l.service_ended_at::text, l.stripe_customer_id, l.stripe_subscription_id,
+			l.force_run_on::text
 		FROM listeners l WHERE ${servedListener()} ORDER BY l.id
 	`) as Listener[]
 }
@@ -52,7 +54,8 @@ export async function findServedListenerByEmail(email: string): Promise<Listener
 	const rows = (await sql`
 		SELECT l.id, l.name, l.email, l.timezone, l.stack, l.focus, l.minutes, l.days, l.active, l.comped,
 			l.subscription_status, l.current_period_end::text, l.cancel_at::text,
-			l.cancel_requested_at::text, l.service_ended_at::text, l.stripe_customer_id, l.stripe_subscription_id
+			l.cancel_requested_at::text, l.service_ended_at::text, l.stripe_customer_id, l.stripe_subscription_id,
+			l.force_run_on::text
 		FROM listeners l WHERE lower(l.email) = lower(${email}) AND ${servedListener()}
 		ORDER BY l.id LIMIT 1
 	`) as Listener[]
@@ -64,6 +67,7 @@ export async function listListenerSummaries(): Promise<ListenerSummary[]> {
 		SELECT l.id, l.name, l.email, l.timezone, l.stack, l.focus, l.minutes, l.days, l.active, l.comped,
 			l.subscription_status, l.current_period_end::text, l.cancel_at::text,
 			l.cancel_requested_at::text, l.service_ended_at::text, l.stripe_customer_id, l.stripe_subscription_id,
+			l.force_run_on::text,
 			(SELECT count(*)::int FROM episodes e WHERE e.listener_id = l.id) AS episode_count,
 			(SELECT max(published_on)::text FROM episodes e WHERE e.listener_id = l.id) AS last_episode,
 			(SELECT max(last_fetched_at)::text FROM feed_tokens t WHERE t.listener_id = l.id)
@@ -76,7 +80,7 @@ export async function getListener(id: number): Promise<Listener | null> {
 	const rows = (await sql`
 		SELECT id, name, email, timezone, stack, focus, minutes, days, active, comped, subscription_status,
 			current_period_end::text, cancel_at::text, cancel_requested_at::text, service_ended_at::text,
-			stripe_customer_id, stripe_subscription_id
+			stripe_customer_id, stripe_subscription_id, force_run_on::text
 		FROM listeners WHERE id = ${id}
 	`) as Listener[]
 	return rows[0] ?? null
@@ -152,4 +156,16 @@ export async function setListenerProfile(
 			stack = ${JSON.stringify(input.stack)}::jsonb
 		WHERE id = ${id}
 	`
+}
+
+export async function queueListenerEpisode(id: number, date: string): Promise<void> {
+	await sql`UPDATE listeners SET force_run_on = ${date}::date WHERE id = ${id}`
+}
+
+export async function clearForcedRun(id: number, date?: string): Promise<void> {
+	if (date) {
+		await sql`UPDATE listeners SET force_run_on = NULL WHERE id = ${id} AND force_run_on = ${date}::date`
+		return
+	}
+	await sql`UPDATE listeners SET force_run_on = NULL WHERE id = ${id}`
 }

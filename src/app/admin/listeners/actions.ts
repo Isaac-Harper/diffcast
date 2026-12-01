@@ -13,10 +13,14 @@ import type { StackFormat } from '@/lib/stack-parser'
 import { addFeedToken, revokeFeedToken } from '@/lib/store/feed-tokens'
 import {
 	addCompedListener,
+	clearForcedRun,
+	getListener,
 	listenerExists,
+	queueListenerEpisode,
 	setListenerActive,
 	updateListener,
 } from '@/lib/store/listeners'
+import { localTime } from '@/lib/time'
 import { hasInterestsEditor, parseInterestsEditor } from '@/lib/interests-form'
 import { saveInterests } from '@/lib/store/interests'
 
@@ -85,5 +89,24 @@ export async function revokeToken(form: FormData): Promise<void> {
 	const id = wholeId(form.get('tokenId'))
 	if (id === null) throw new Error('Missing token id')
 	await revokeFeedToken(id)
+	refresh()
+}
+
+export async function queueEpisodeNow(form: FormData): Promise<void> {
+	await requireSession()
+	const id = wholeId(form.get('id'))
+	if (id === null) throw new Error('Missing listener id')
+	const listener = await getListener(id)
+	if (!listener) throw new Error('Unknown listener')
+	const date = localTime(new Date(), listener.timezone).date
+	await queueListenerEpisode(id, date)
+	refresh()
+}
+
+export async function cancelQueuedEpisode(form: FormData): Promise<void> {
+	await requireSession()
+	const id = wholeId(form.get('id'))
+	if (id === null) throw new Error('Missing listener id')
+	await clearForcedRun(id)
 	refresh()
 }

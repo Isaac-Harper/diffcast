@@ -1,4 +1,4 @@
-import { stat, writeFile } from 'node:fs/promises'
+import { readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Segment, Turn } from '../../../shared/contract.ts'
 import { ffmpeg, probeDurationSeconds } from './child-process.ts'
@@ -8,7 +8,12 @@ const GAP_BETWEEN_SEGMENTS_SECONDS = 0.85
 const GAP_BETWEEN_SPEAKERS_SECONDS = 0.3
 const GAP_SAME_SPEAKER_SECONDS = 0.15
 
-export type MixedEpisode = { file: string; durationSeconds: number; bytes: number }
+export type MixedEpisode = {
+	file: string
+	durationSeconds: number
+	bytes: number
+	segmentStarts: Record<number, number>
+}
 
 export function gapAfter(turns: Turn[], index: number): number {
 	const current = turns[index]
@@ -30,27 +35,56 @@ function escapeFfmetadata(value: string): string {
 	return value.replace(/[=;#\\\n]/g, (char) => (char === '\n' ? ' ' : `\\${char}`))
 }
 
-export function buildChapterMetadata(
+export function segmentRanges(
 	turns: Turn[],
 	durationsSeconds: number[],
-	segments: readonly Segment[],
-	date: string
-): string | null {
-	if (segments.length === 0 || turns.length !== durationsSeconds.length) return null
+	segmentCount: number
+): Map<number, { startMs: number; endMs: number }> {
 	const ranges = new Map<number, { startMs: number; endMs: number }>()
+	if (segmentCount === 0 || turns.length !== durationsSeconds.length) return ranges
 	let cursorMs = 0
 	for (let index = 0; index < turns.length; index += 1) {
 		const turn = turns[index]
 		const durationMs = Math.round((durationsSeconds[index] ?? 0) * 1000)
 		const gapMs = Math.round(gapAfter(turns, index) * 1000)
 		const endMs = cursorMs + durationMs
-		if (turn?.segment !== undefined && turn.segment < segments.length) {
+		if (turn?.segment !== undefined && turn.segment < segmentCount) {
 			const existing = ranges.get(turn.segment)
 			if (existing) existing.endMs = endMs
 			else ranges.set(turn.segment, { startMs: cursorMs, endMs })
 		}
 		cursorMs = endMs + gapMs
 	}
+	return ranges
+}
+
+export function segmentStartsFromRanges(
+	ranges: Map<number, { startMs: number; endMs: number }>
+): Record<number, number> {
+	const starts: Record<number, number> = {}
+	for (const [segmentIndex, range] of [...ranges.entries()].sort((a, b) => a[0] - b[0])) {
+		if (range.endMs > range.startMs) starts[segmentIndex] = Math.round(range.startMs / 1000)
+	}
+	return starts
+}
+
+export function applySegmentStarts(
+	segments: readonly Segment[],
+	starts: Record<number, number>
+): Segment[] {
+	return segments.map((segment, index) => {
+		const start = starts[index]
+		return start !== undefined ? { ...segment, startSeconds: start } : segment
+	})
+}
+
+export function buildChapterMetadata(
+	turns: Turn[],
+	durationsSeconds: number[],
+	segments: readonly Segment[],
+	date: string
+): string | null {
+	const ranges = segmentRanges(turns, durationsSeconds, segments.length)
 	if (ranges.size === 0) return null
 	const lines = [
 		';FFMETADATA1',
@@ -103,12 +137,16 @@ export async function mixEpisode(
 		'-metadata',
 		`date=${date}`,
 	]
+	let segmentStarts: Record<number, number> = {}
 	if (hasSegments) {
 		const durations = await Promise.all(clips.map((clip) => probeDurationSeconds(clip)))
+		const ranges = segmentRanges(turns, durations, segments.length)
+		segmentStarts = segmentStartsFromRanges(ranges)
 		const metadata = buildChapterMetadata(turns, durations, segments, date)
 		if (metadata) {
 			const metaFile = join(directory, 'chapters.ffmeta')
 			await writeFile(metaFile, metadata)
+			await writeFile(join(directory, 'chapters.json'), JSON.stringify({ starts: segmentStarts }))
 			inputs.push('-f', 'ffmetadata', '-i', metaFile)
 			metadataArgs = ['-map_metadata', String(clips.length), '-id3v2_version', '3']
 		}
@@ -131,13 +169,40 @@ export async function mixEpisode(
 		...metadataArgs,
 		file,
 	])
-	const mixed = await probeMix(file)
+	const mixed = await probeMix(file, segmentStarts)
 	log(`mix: ${mixed.durationSeconds}s, ${mixed.bytes} bytes`)
 	return mixed
 }
 
-export async function probeMix(file: string): Promise<MixedEpisode> {
+async function readSavedStarts(audioFile: string): Promise<Record<number, number>> {
+	const chaptersPath = audioFile.replace(/episode\.mp3$/, 'chapters.json')
+	if (chaptersPath === audioFile) return {}
+	try {
+		const parsed = JSON.parse(await readFile(chaptersPath, 'utf8')) as {
+			starts?: Record<string, number>
+		}
+		const starts: Record<number, number> = {}
+		for (const [key, value] of Object.entries(parsed.starts ?? {})) {
+			if (/^\d+$/.test(key) && typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+				starts[Number(key)] = Math.round(value)
+			}
+		}
+		return starts
+	} catch {
+		return {}
+	}
+}
+
+export async function probeMix(
+	file: string,
+	starts?: Record<number, number>
+): Promise<MixedEpisode> {
 	const durationSeconds = await probeDurationSeconds(file)
 	const { size } = await stat(file)
-	return { file, durationSeconds, bytes: size }
+	return {
+		file,
+		durationSeconds,
+		bytes: size,
+		segmentStarts: starts ?? (await readSavedStarts(file)),
+	}
 }

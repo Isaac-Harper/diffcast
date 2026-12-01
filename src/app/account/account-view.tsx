@@ -1,12 +1,11 @@
 import Link from 'next/link'
 import { AgentSetup } from '@/app/components/agent-setup'
-import { AudioPlayer } from '@/app/components/audio-player'
 import { DaysForm, InterestsForm } from '@/app/components/listener-settings'
 import { ConfirmAction } from '@/app/components/confirm-action'
 import { FeedbackForm } from '@/app/components/episode-feedback-form'
+import { EpisodePlayback } from '@/app/components/episode-playback'
 import { NextEpisode } from '@/app/components/next-episode'
 import { ProductFeedbackForm } from '@/app/components/product-feedback-form'
-import { SegmentList } from '@/app/components/segment-list'
 import { SubmitButton } from '@/app/components/submit-button'
 import type { FeedEpisode } from '@/lib/episode-types'
 import { formatDate, formatInstant, formatMinutes } from '@/lib/format'
@@ -144,22 +143,20 @@ export function AccountView({
 				) : (
 					<div className="space-y-4">
 						{episodes.map((episode) => (
-							<article key={episode.id} className="card space-y-4">
+							<article key={episode.id} id={`episode-${episode.id}`} className="card space-y-4">
 								<header className="space-y-1">
 									<p className="font-mono text-xs text-muted tabular-nums">
 										{formatDate(episode.published_on)} · {formatMinutes(episode.duration_seconds)}
 									</p>
 									<h3 className="text-lg font-semibold text-balance">{episode.title}</h3>
 								</header>
-								{isServed(listener) && (
-									<AudioPlayer
-										src={`/api/account/audio/${episode.id}`}
-										durationSeconds={episode.duration_seconds}
-										label={`Player for ${episode.title}`}
-									/>
-								)}
-								<p className="text-pretty">{episode.summary}</p>
-								<SegmentList segments={episode.segments} />
+								<EpisodePlayback
+									audioSrc={isServed(listener) ? `/api/account/audio/${episode.id}` : null}
+									durationSeconds={episode.duration_seconds}
+									title={episode.title}
+									summary={episode.summary}
+									segments={episode.segments}
+								/>
 								<EpisodeFeedback
 									episode={episode}
 									current={feedbackByEpisode.get(episode.id) ?? null}

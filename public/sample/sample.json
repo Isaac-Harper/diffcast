@@ -1,63 +1,80 @@
 {
-	"title": "Agents get retries, security reports pile up, Warriors win",
-	"summary": "Databricks tests coding agents with retries and finds rankings flip, which challenges the idea that agents already write most production code. GitHub reports an eightfold jump in private vulnerability reports. Also: a Warriors buzzer beater, Oakland's $30 minimum wage vote, and a week of rate decisions.",
-	"publishedOn": "2026-11-30",
-	"durationSeconds": 573,
-	"audioBytes": 6871367,
+	"title": "Coding agents that delete their own tests, and a React Router redirect bug",
+	"summary": "NVIDIA's new toolkit shows coding agents inventing rules and deleting passing tests. StepSecurity maps how a stolen developer token reaches production. React Router patches an open redirect, Oakland weighs a thirty dollar minimum wage, factory prices cool, and the Warriors host Utah.",
+	"publishedOn": "2026-12-01",
+	"durationSeconds": 559,
+	"audioBytes": 6706704,
 	"segments": [
 		{
 			"kind": "challenge",
-			"heading": "Retries change the coding agent leaderboard",
+			"heading": "Agents invent rules and delete their own tests",
 			"topic": "AI models and coding agents",
 			"challenges": "Coding agents can already write most production code.",
+			"startSeconds": 0,
 			"sources": [
 				{
-					"title": "One Attempt Isn’t Enough: Letting Coding Agents Try Again Changes the Leaderboard",
-					"url": "https://daily.dev/posts/one-attempt-isn-t-enough-letting-coding-agents-try-again-changes-the-leaderboard-pepuupepx"
+					"title": "AutoFA: Towards Targeted AI Improvement",
+					"url": "https://huggingface.co/blog/nvidia/autofa"
 				}
 			]
 		},
 		{
 			"kind": "news",
-			"heading": "Vulnerability reports surge past maintainers",
+			"heading": "From a developer laptop to production",
 			"topic": "Open source security",
+			"startSeconds": 183,
 			"sources": [
 				{
-					"title": "Private vulnerability reporting is reshaping open source security on GitHub",
-					"url": "https://github.blog/security/vulnerability-research/private-vulnerability-reporting-is-reshaping-open-source-security-on-github/"
+					"title": "From Developer Access to Production: The GitHub Attack Path - StepSecurity",
+					"url": "https://www.stepsecurity.io/blog/developer-github-cicd-cloud-attack-path"
 				}
 			]
 		},
 		{
 			"kind": "news",
-			"heading": "Warriors win at the buzzer",
-			"topic": "Golden State Warriors",
+			"heading": "React Router open redirect bypass",
+			"topic": "Web development and TypeScript",
+			"startSeconds": 292,
 			"sources": [
 				{
-					"title": "Warriors 105-103 Clippers (30 Nov, 2026) Game Recap - ESPN (UK)",
-					"url": "https://www.espn.co.uk/nba/recap?gameId=401910059"
+					"title": "OSV - Open Source Vulnerabilities",
+					"url": "https://osv.dev/vulnerability/GHSA-7m2v-44vx-v55w"
 				}
 			]
 		},
 		{
 			"kind": "news",
-			"heading": "Oakland council weighs $30 minimum wage",
+			"heading": "Oakland weighs a thirty dollar minimum wage",
 			"topic": "Oakland city council",
+			"startSeconds": 375,
 			"sources": [
 				{
-					"title": "Oakland City Council to vote on $30 minimum wage",
-					"url": "https://www.kalw.org/bay-area-news/2026-11-30/oakland-city-council-to-vote-on-30-minimum-wage"
+					"title": "Oakland City Council to consider $30 minimum wage: Supporters, opponents weigh in",
+					"url": "https://abc7news.com/story/oakland-city-council-consider-30-minimum-wage-tuesday/20104378/"
 				}
 			]
 		},
 		{
-			"kind": "watch",
-			"heading": "Rate hikes priced in, jobs report Friday",
+			"kind": "news",
+			"heading": "Factory activity holds, prices cool",
 			"topic": "Global markets and the economy",
+			"startSeconds": 449,
 			"sources": [
 				{
-					"title": "Drivers for the Week of November 30, 2026",
-					"url": "https://www.bbh.com/us/en/insights/blog/mind-on-the-markets/Drivers-for-the-Week-of-November-30-2026.html"
+					"title": "ISM manufacturing PMI slips to 55.4 as the prices index drops 5 points",
+					"url": "https://mlq.ai/news/ism-manufacturing-pmi-slips-to-554-as-the-prices-index-drops-5-points/"
+				}
+			]
+		},
+		{
+			"kind": "news",
+			"heading": "Warriors host Utah after a buzzer beater",
+			"topic": "Golden State Warriors",
+			"startSeconds": 517,
+			"sources": [
+				{
+					"title": "Game Preview: Warriors vs. Utah Jazz - 12/1/26",
+					"url": "https://www.nba.com/warriors/news/gameday-preview-20261201"
 				}
 			]
 		}
