@@ -3,10 +3,12 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { NextEpisode, InterestChips } from '@/app/components/next-episode'
 import { SiteFooter, SiteHeader } from '@/app/components/site-chrome'
+import { SubmitButton } from '@/app/components/submit-button'
 import { welcomeState } from '@/lib/billing/welcome'
 import { latestEpisodeDate } from '@/lib/store/episodes'
 import { activeInterests } from '@/lib/store/interests'
 import { getListener } from '@/lib/store/listeners'
+import { openAccountFromWelcome } from './actions'
 import { PendingRefresh } from './pending-refresh'
 import { WelcomeLinks } from './welcome-links'
 
@@ -44,14 +46,16 @@ async function WelcomeView({
 			<p className="text-lg leading-8 text-pretty text-muted">Your subscription is active.</p>
 			<FirstEpisode listenerId={state.listenerId} />
 			{state.kind === 'shown' ? (
-				<p className="card text-pretty">
-					Your feed link was already shown on this page. It is also in your welcome email, and you
-					can get a new one any time from{' '}
-					<Link href="/signin" className="font-medium">
-						your account
-					</Link>
-					.
-				</p>
+				<div className="card space-y-4">
+					<p className="text-pretty">
+						Your feed link was already shown on this page and sent to your email. You can manage
+						interests, episodes, or generate a new link in your account.
+					</p>
+					<form action={openAccountFromWelcome}>
+						<input type="hidden" name="sessionId" value={sessionId} />
+						<SubmitButton variant="solid">Open your account</SubmitButton>
+					</form>
+				</div>
 			) : (
 				<section className="space-y-3" aria-labelledby="feed-heading">
 					<h2 id="feed-heading" className="text-lg font-semibold">

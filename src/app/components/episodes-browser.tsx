@@ -1,0 +1,187 @@
+'use client'
+
+import { useRef, useState, useSyncExternalStore } from 'react'
+import type { FeedEpisode, Listened, Useful } from '@/lib/episode-types'
+import { formatDate, formatMinutes } from '@/lib/format'
+import { FeedbackForm } from './episode-feedback-form'
+import { EpisodePlayback } from './episode-playback'
+import type { SettingsAction } from './listener-settings'
+
+export interface EpisodeFeedbackSnapshot {
+	listened: Listened
+	useful: Useful | null
+	note: string
+}
+
+function subscribeHash(callback: () => void) {
+	window.addEventListener('hashchange', callback)
+	return () => window.removeEventListener('hashchange', callback)
+}
+
+const getHash = () => window.location.hash
+const getServerHash = () => ''
+
+function feedbackSummary(current: EpisodeFeedbackSnapshot | null): string {
+	if (!current) return 'Rate this episode'
+	if (current.useful === 'up') return 'Rated · Useful'
+	if (current.useful === 'down') return 'Rated · Not useful'
+	if (current.listened === 'yes') return 'Rated · Listened'
+	if (current.listened === 'partly') return 'Rated · Partly listened'
+	return 'Rated · Skipped'
+}
+
+function parseEpisodeHash(hash: string): number | null {
+	const match = /^#episode-(\d+)$/.exec(hash)
+	if (!match?.[1]) return null
+	const id = Number(match[1])
+	return Number.isSafeInteger(id) ? id : null
+}
+
+export function EpisodesBrowser({
+	episodes,
+	audioUrls,
+	feedbackByEpisode,
+	feedbackAction,
+	feedbackHidden = {},
+	emptyMessage,
+}: {
+	episodes: readonly FeedEpisode[]
+	audioUrls: Readonly<Record<number, string | null>>
+	feedbackByEpisode: Readonly<Record<number, EpisodeFeedbackSnapshot>>
+	feedbackAction: SettingsAction
+	feedbackHidden?: Readonly<Record<string, string>>
+	emptyMessage: string
+}) {
+	const hash = useSyncExternalStore(subscribeHash, getHash, getServerHash)
+	const [manual, setManual] = useState<{ id: number; seenHash: string } | null>(null)
+	const [feedbackState, setFeedbackState] = useState<{ episodeId: number; open: boolean } | null>(
+		null
+	)
+	const stageRef = useRef<HTMLElement>(null)
+
+	if (episodes.length === 0) {
+		return <p className="py-6 text-sm text-pretty text-muted">{emptyMessage}</p>
+	}
+
+	const hashedId = parseEpisodeHash(hash)
+	const matchedHashId =
+		hashedId !== null && episodes.some((episode) => episode.id === hashedId) ? hashedId : null
+
+	const selectedId =
+		manual && manual.seenHash === hash ? manual.id : (matchedHashId ?? episodes[0]!.id)
+
+	const activeIndex = Math.max(
+		0,
+		episodes.findIndex((episode) => episode.id === selectedId)
+	)
+	const active = episodes[activeIndex] ?? episodes[0]!
+	const activeFeedback = feedbackByEpisode[active.id] ?? null
+	const activeAudio = audioUrls[active.id] ?? null
+	const feedbackOpen =
+		feedbackState && feedbackState.episodeId === active.id
+			? feedbackState.open
+			: matchedHashId === active.id && (!manual || manual.seenHash !== hash)
+
+	function chooseEpisode(id: number) {
+		setManual({ id, seenHash: hash })
+		setFeedbackState({ episodeId: id, open: false })
+		if (typeof window !== 'undefined') {
+			window.history.replaceState(null, '', `#episode-${id}`)
+		}
+		stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+	}
+
+	return (
+		<div className="space-y-10">
+			<article ref={stageRef} id={`episode-${active.id}`} className="scroll-mt-8 space-y-5">
+				<header className="space-y-1.5">
+					<p className="font-mono text-xs text-muted tabular-nums">
+						{formatDate(active.published_on)} · {formatMinutes(active.duration_seconds)}
+						{activeIndex === 0 && episodes.length > 1 ? ' · Latest' : ''}
+					</p>
+					<h2 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
+						{active.title}
+					</h2>
+				</header>
+
+				<EpisodePlayback
+					key={active.id}
+					audioSrc={activeAudio}
+					durationSeconds={active.duration_seconds}
+					title={active.title}
+					summary={active.summary}
+					segments={active.segments}
+				/>
+
+				<div className="border-t border-line pt-4">
+					<button
+						type="button"
+						aria-expanded={feedbackOpen}
+						onClick={() => setFeedbackState({ episodeId: active.id, open: !feedbackOpen })}
+						className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-3 text-left text-sm select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg"
+					>
+						<span className={activeFeedback ? 'font-medium text-fg' : 'text-muted'}>
+							{feedbackSummary(activeFeedback)}
+						</span>
+						<span className="font-mono text-xs text-muted">
+							{feedbackOpen ? 'Close' : activeFeedback ? 'Edit' : 'Open'}
+						</span>
+					</button>
+					{feedbackOpen && (
+						<div className="pt-4">
+							<FeedbackForm
+								key={active.id}
+								action={feedbackAction}
+								hidden={feedbackHidden}
+								episodeId={active.id}
+								episodeDate={formatDate(active.published_on)}
+								current={activeFeedback}
+								borderless
+							/>
+						</div>
+					)}
+				</div>
+			</article>
+
+			{episodes.length > 1 && (
+				<section aria-labelledby="archive-heading" className="space-y-3 border-t border-line pt-7">
+					<h3 id="archive-heading" className="font-mono text-xs text-muted">
+						All episodes
+					</h3>
+					<ul className="divide-y divide-line border-t border-line">
+						{episodes.map((episode) => {
+							const isCurrent = episode.id === active.id
+							return (
+								<li key={episode.id}>
+									<button
+										type="button"
+										aria-current={isCurrent ? 'true' : undefined}
+										onClick={() => chooseEpisode(episode.id)}
+										className={`flex min-h-12 w-full cursor-pointer items-baseline justify-between gap-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-fg ${
+											isCurrent
+												? 'font-medium text-fg'
+												: 'text-muted [@media(hover:hover)]:hover:text-fg'
+										}`}
+									>
+										<span className="flex min-w-0 items-baseline gap-2.5">
+											<span
+												aria-hidden="true"
+												className={`inline-block size-1.5 shrink-0 translate-y-[-1px] rounded-full ${
+													isCurrent ? 'bg-fg' : 'bg-transparent'
+												}`}
+											/>
+											<span className="truncate text-sm">{episode.title}</span>
+										</span>
+										<span className="shrink-0 font-mono text-xs text-muted tabular-nums">
+											{formatDate(episode.published_on)} · {formatMinutes(episode.duration_seconds)}
+										</span>
+									</button>
+								</li>
+							)
+						})}
+					</ul>
+				</section>
+			)}
+		</div>
+	)
+}

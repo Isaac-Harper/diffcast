@@ -1,11 +1,14 @@
-import { createHash, createHmac, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto'
 import { MIN_SECRET_LENGTH, safeEqual } from './session'
 
 export const LISTENER_COOKIE = 'diffcast_listener'
 export const LISTENER_SESSION_MAX_AGE = 60 * 60 * 24 * 30
 export const LOGIN_TOKEN_TTL_MS = 30 * 60 * 1000
+export const LOGIN_CODE_TTL_MS = 10 * 60 * 1000
+export const MAX_LOGIN_CODE_ATTEMPTS = 5
 
 const LOGIN_TOKEN = /^[0-9a-f]{64}$/
+const LOGIN_CODE = /^\d{6}$/
 
 export function listenerSigningKey(env: Record<string, string | undefined> = process.env): string {
 	const secret = env['DIFFCAST_SESSION_SECRET']
@@ -59,4 +62,18 @@ export function hashLoginToken(token: string): string {
 
 export function isLoginToken(value: string): boolean {
 	return LOGIN_TOKEN.test(value)
+}
+
+export function newLoginCode(): string {
+	return String(randomInt(0, 1_000_000)).padStart(6, '0')
+}
+
+export function normalizeLoginCode(value: FormDataEntryValue | null): string | null {
+	if (typeof value !== 'string') return null
+	const digits = value.replace(/[\s-]+/g, '')
+	return LOGIN_CODE.test(digits) ? digits : null
+}
+
+export function hashLoginCode(listenerId: number, code: string): string {
+	return createHash('sha256').update(`login-code:${listenerId}:${code}`).digest('hex')
 }

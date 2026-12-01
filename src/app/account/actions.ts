@@ -25,6 +25,7 @@ import { listenerOwnsEpisode } from '@/lib/store/episodes'
 import { addFeedToken, revokeListenerFeedTokens } from '@/lib/store/feed-tokens'
 import { saveInterests } from '@/lib/store/interests'
 import { revokeListenerGrant } from '@/lib/store/oauth'
+import { deletePasskey } from '@/lib/store/passkeys'
 import { getListener, setListenerDays, setListenerProfile } from '@/lib/store/listeners'
 
 export type FeedLinkResult =
@@ -108,6 +109,16 @@ export async function disconnectAgent(form: FormData): Promise<void> {
 	if (grantId === null) throw new Error('Disconnect posted without a grant id')
 	if (!(await revokeListenerGrant(listenerId, grantId))) {
 		throw new Error(`Grant ${grantId} does not belong to listener ${listenerId}`)
+	}
+	refresh()
+}
+
+export async function removePasskey(form: FormData): Promise<void> {
+	const listenerId = await requireListener()
+	const passkeyId = wholeId(form.get('passkeyId'))
+	if (passkeyId === null) throw new Error('Remove passkey posted without a passkey id')
+	if (!(await deletePasskey(listenerId, passkeyId))) {
+		throw new Error(`Passkey ${passkeyId} does not belong to listener ${listenerId}`)
 	}
 	refresh()
 }

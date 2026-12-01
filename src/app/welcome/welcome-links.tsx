@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useActionState } from 'react'
 import { FeedLinks } from '@/app/components/feed-links'
 import { FormStatus } from '@/app/components/form-status'
@@ -12,7 +13,19 @@ export function WelcomeLinks({ sessionId }: { sessionId: string }) {
 		status: 'idle',
 	})
 	if (result.status === 'issued') {
-		return <FeedLinks feedUrl={result.feedUrl} pageUrl={result.pageUrl} />
+		return (
+			<div className="space-y-4">
+				<FeedLinks feedUrl={result.feedUrl} pageUrl={result.pageUrl} />
+				<Link
+					href="/account"
+					data-slot="button"
+					data-variant="solid"
+					className="inline-flex items-center px-4 text-sm font-medium"
+				>
+					Open your account
+				</Link>
+			</div>
+		)
 	}
 	return (
 		<form action={action} className="space-y-3">

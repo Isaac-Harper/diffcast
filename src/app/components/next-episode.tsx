@@ -12,10 +12,12 @@ export async function NextEpisode({
 	listener,
 	latestEpisodeDate,
 	label,
+	compact = false,
 }: {
 	listener: ScheduledListener
 	latestEpisodeDate: string | null
 	label: string
+	compact?: boolean
 }) {
 	if (!isServed(listener)) {
 		return (
@@ -28,12 +30,20 @@ export async function NextEpisode({
 	await connection()
 	const now = new Date()
 	const next = nextEpisode(now, listener.timezone, listener.days, latestEpisodeDate)
+	const summary = describeNextEpisode(now, next, listener.timezone)
+	if (compact) {
+		return (
+			<p className="text-sm text-muted">
+				<span className="font-mono text-xs">{label}</span>
+				<span aria-hidden="true"> · </span>
+				<span className="text-fg">{summary}</span>
+			</p>
+		)
+	}
 	return (
 		<p className="space-y-1">
 			<span className="block font-mono text-xs text-muted">{label}</span>
-			<span className="block text-lg font-semibold text-balance">
-				{describeNextEpisode(now, next, listener.timezone)}
-			</span>
+			<span className="block text-lg font-semibold text-balance">{summary}</span>
 		</p>
 	)
 }

@@ -3,16 +3,16 @@ import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import { CopyButton } from '@/app/components/copy-button'
-import { FeedbackForm } from '@/app/components/episode-feedback-form'
-import { EpisodePlayback } from '@/app/components/episode-playback'
+import { EpisodesBrowser } from '@/app/components/episodes-browser'
+import type { EpisodeFeedbackSnapshot } from '@/app/components/episodes-browser'
 import { DaysForm, InterestsForm } from '@/app/components/listener-settings'
 import { NextEpisode } from '@/app/components/next-episode'
 import { ProductFeedbackForm } from '@/app/components/product-feedback-form'
 import { SiteFooter, SiteHeader } from '@/app/components/site-chrome'
+import { WorkspaceTabs } from '@/app/components/workspace-tabs'
 import { feedAccess } from '@/lib/feed-access'
 import { episodeAudioUrl, feedUrl } from '@/lib/feed-tokens'
 import { FEED_EPISODES } from '@/lib/feed'
-import { formatDate, formatMinutes } from '@/lib/format'
 import { requestOrigin } from '@/lib/http'
 import { listFeedEpisodes } from '@/lib/store/episodes'
 import { latestFeedbackForListener } from '@/lib/store/feedback'
@@ -41,102 +41,115 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 		listInterests(access.listenerId),
 	])
 	if (!listener) notFound()
+
 	const feed = feedUrl(requestOrigin(headerList), token)
-	const feedbackByEpisode = new Map(feedback.map((row) => [row.episode_id, row]))
+	const audioUrls: Record<number, string | null> = {}
+	for (const episode of episodes) {
+		audioUrls[episode.id] = episodeAudioUrl('', token, episode.id)
+	}
+	const feedbackByEpisode: Record<number, EpisodeFeedbackSnapshot> = {}
+	for (const row of feedback) {
+		feedbackByEpisode[row.episode_id] = {
+			listened: row.listened,
+			useful: row.useful,
+			note: row.note,
+		}
+	}
 
-	return (
-		<>
-			<header className="space-y-1">
-				<h1 className="text-title font-semibold text-balance">Your episodes</h1>
-				<SignInLinkForm token={token} />
-			</header>
+	const episodesPanel = (
+		<EpisodesBrowser
+			episodes={episodes}
+			audioUrls={audioUrls}
+			feedbackByEpisode={feedbackByEpisode}
+			feedbackAction={submitFeedback}
+			feedbackHidden={{ token }}
+			emptyMessage="No episodes yet. Add your private feed in Settings to a podcast app and the first episode downloads on its own."
+		/>
+	)
 
-			<section className="card" aria-label="Next episode">
-				<NextEpisode
-					listener={listener}
-					latestEpisodeDate={episodes[0]?.published_on ?? null}
-					label={episodes.length === 0 ? 'Your first episode' : 'Your next episode'}
-				/>
-			</section>
+	const interestsPanel = (
+		<InterestsForm action={saveMyInterests} hidden={{ token }} interests={interests} compact />
+	)
 
-			<section className="card space-y-3" aria-labelledby="interests-heading">
-				<h2 id="interests-heading" className="text-lg font-semibold">
-					Interests
-				</h2>
-				<InterestsForm action={saveMyInterests} hidden={{ token }} interests={interests} />
-			</section>
-
-			<section className="card space-y-3" aria-labelledby="days-heading">
-				<h2 id="days-heading" className="text-lg font-semibold">
-					Days
+	const settingsPanel = (
+		<div className="space-y-9">
+			<section className="space-y-3" aria-labelledby="days-heading">
+				<h2 id="days-heading" className="text-base font-semibold">
+					Delivery days
 				</h2>
 				<DaysForm action={saveMyDays} hidden={{ token }} days={listener.days} />
 			</section>
 
-			<section className="card space-y-2 text-sm" aria-labelledby="feed-heading">
-				<h2 id="feed-heading" className="text-lg font-semibold">
-					Listen in your podcast app
+			<section
+				className="space-y-3 border-t border-line pt-7 text-sm"
+				aria-labelledby="feed-heading"
+			>
+				<h2 id="feed-heading" className="text-base font-semibold">
+					Podcast app feed
 				</h2>
 				<div className="flex items-center gap-2">
 					<code className="code-chip">{feed}</code>
 					<CopyButton value={feed} label="feed URL" />
 				</div>
 				<p className="text-pretty text-muted">
-					Apple Podcasts: Library, the ••• menu, Follow a Show by URL, then paste. Overcast: the +
-					button, Add URL, then paste. Keep this link private.
+					Apple Podcasts: Library, •••, Follow a Show by URL. Overcast: +, Add URL. Keep this link
+					private.
 				</p>
 			</section>
 
-			<section className="space-y-6" aria-label="Episodes">
-				{episodes.length === 0 && (
-					<p className="card text-pretty text-muted">
-						No episodes yet. Add the feed above to a podcast app and the first one downloads on its
-						own. Changes to interests and days count until the episode is made.
-					</p>
-				)}
-				{episodes.map((episode) => {
-					const current = feedbackByEpisode.get(episode.id)
-					return (
-						<article key={episode.id} id={`episode-${episode.id}`} className="card space-y-4">
-							<header className="space-y-1">
-								<p className="font-mono text-xs text-muted tabular-nums">
-									{formatDate(episode.published_on)} · {formatMinutes(episode.duration_seconds)}
-								</p>
-								<h2 className="text-lg font-semibold text-balance">{episode.title}</h2>
-							</header>
-							<EpisodePlayback
-								audioSrc={episodeAudioUrl('', token, episode.id)}
-								durationSeconds={episode.duration_seconds}
-								title={episode.title}
-								summary={episode.summary}
-								segments={episode.segments}
-							/>
-							<FeedbackForm
-								action={submitFeedback}
-								hidden={{ token }}
-								episodeId={episode.id}
-								episodeDate={formatDate(episode.published_on)}
-								current={
-									current
-										? { listened: current.listened, useful: current.useful, note: current.note }
-										: null
-								}
-							/>
-						</article>
-					)
-				})}
-			</section>
-
-			<section className="card space-y-3" aria-labelledby="send-feedback-heading">
-				<h2 id="send-feedback-heading" className="text-lg font-semibold">
-					Send feedback
+			<section
+				className="space-y-2 border-t border-line pt-7"
+				aria-labelledby="account-link-heading"
+			>
+				<h2 id="account-link-heading" className="text-base font-semibold">
+					Full account
 				</h2>
-				<p className="text-sm text-pretty text-muted">
-					A bug, an idea or anything else about Diffcast. Every message is read.
-				</p>
-				<ProductFeedbackForm action={sendMyFeedback} hidden={{ token }} />
+				<SignInLinkForm token={token} />
 			</section>
-		</>
+
+			<section className="border-t border-line pt-7" aria-labelledby="send-feedback-heading">
+				<details className="group">
+					<summary
+						id="send-feedback-heading"
+						className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium select-none [&::-webkit-details-marker]:hidden"
+					>
+						<span>Send feedback to Diffcast</span>
+						<span className="font-mono text-xs font-normal text-muted group-open:hidden">Open</span>
+						<span className="hidden font-mono text-xs font-normal text-muted group-open:inline">
+							Close
+						</span>
+					</summary>
+					<div className="pt-4">
+						<ProductFeedbackForm action={sendMyFeedback} hidden={{ token }} />
+					</div>
+				</details>
+			</section>
+		</div>
+	)
+
+	return (
+		<div className="space-y-6">
+			<header className="space-y-2">
+				<h1 className="text-2xl font-semibold tracking-tight text-balance">Your Diffcast</h1>
+				<NextEpisode
+					listener={listener}
+					latestEpisodeDate={episodes[0]?.published_on ?? null}
+					label={episodes.length === 0 ? 'First episode' : 'Next episode'}
+					compact
+				/>
+			</header>
+
+			<WorkspaceTabs
+				label="Listener sections"
+				defaultTab="episodes"
+				episodeTabId="episodes"
+				tabs={[
+					{ id: 'episodes', label: 'Episodes', content: episodesPanel },
+					{ id: 'interests', label: 'Interests', content: interestsPanel },
+					{ id: 'settings', label: 'Settings', content: settingsPanel },
+				]}
+			/>
+		</div>
 	)
 }
 
@@ -147,7 +160,7 @@ export default function ListenerPage({ params }: PageProps<'/l/[token]'>) {
 			<main
 				id="content"
 				tabIndex={-1}
-				className="mx-auto w-full max-w-2xl space-y-6 px-5 py-10 outline-none sm:px-8"
+				className="mx-auto w-full max-w-2xl px-5 py-8 outline-none sm:px-8 sm:py-10"
 			>
 				<Suspense fallback={<p className="text-muted">Loading…</p>}>
 					<ListenerView params={params} />

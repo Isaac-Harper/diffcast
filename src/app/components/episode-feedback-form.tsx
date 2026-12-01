@@ -57,16 +57,21 @@ export function FeedbackForm({
 	episodeId,
 	episodeDate,
 	current,
+	borderless = false,
 }: {
 	action: SettingsAction
 	hidden?: Readonly<Record<string, string>>
 	episodeId: number
 	episodeDate: string
 	current: { listened: Listened; useful: Useful | null; note: string } | null
+	borderless?: boolean
 }) {
 	const [result, formAction] = useActionState(action, IDLE)
 	return (
-		<form action={formAction} className="space-y-4 border-t border-line pt-4">
+		<form
+			action={formAction}
+			className={borderless ? 'space-y-4' : 'space-y-4 border-t border-line pt-4'}
+		>
 			<HiddenFields fields={hidden} />
 			<input type="hidden" name="episodeId" value={episodeId} />
 			<EpisodeChoice

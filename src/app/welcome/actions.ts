@@ -1,9 +1,11 @@
 'use server'
 
 import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { welcomeState } from '@/lib/billing/welcome'
 import { feedUrl, hashFeedToken, listenerPageUrl, newFeedToken } from '@/lib/feed-tokens'
 import { requestOrigin } from '@/lib/http'
+import { startListenerSession } from '@/lib/listener-auth'
 import { claimWelcome } from '@/lib/store/billing'
 import { addFeedToken } from '@/lib/store/feed-tokens'
 
@@ -37,10 +39,20 @@ export async function revealWelcomeLinks(
 	}
 	const token = newFeedToken()
 	await addFeedToken(listenerId, 'Welcome page', hashFeedToken(token))
+	await startListenerSession(listenerId)
 	const origin = requestOrigin(await headers())
 	return {
 		status: 'issued',
 		feedUrl: feedUrl(origin, token),
 		pageUrl: listenerPageUrl(origin, token),
 	}
+}
+
+export async function openAccountFromWelcome(form: FormData): Promise<void> {
+	const sessionId = form.get('sessionId')
+	if (typeof sessionId !== 'string') redirect('/signin')
+	const state = await welcomeState(sessionId)
+	if (state.kind !== 'ready' && state.kind !== 'shown') redirect('/signin')
+	await startListenerSession(state.listenerId)
+	redirect('/account')
 }

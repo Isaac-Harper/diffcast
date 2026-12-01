@@ -1,6 +1,12 @@
 import { currentMailer } from './email/resend-mailer'
 import { signInEmail } from './email/templates'
-import { hashLoginToken, LOGIN_TOKEN_TTL_MS, newLoginToken } from './listener-session'
+import {
+	hashLoginCode,
+	hashLoginToken,
+	LOGIN_TOKEN_TTL_MS,
+	newLoginCode,
+	newLoginToken,
+} from './listener-session'
 import { safeReturnPath } from './return-path'
 import { signInByEmail } from './signin'
 import { addLoginToken } from './store/login-tokens'
@@ -18,8 +24,14 @@ export async function sendSignInLink(
 	next: unknown
 ): Promise<void> {
 	const token = newLoginToken()
-	await addLoginToken(listener.id, hashLoginToken(token), new Date(Date.now() + LOGIN_TOKEN_TTL_MS))
+	const code = newLoginCode()
+	await addLoginToken(
+		listener.id,
+		hashLoginToken(token),
+		new Date(Date.now() + LOGIN_TOKEN_TTL_MS),
+		hashLoginCode(listener.id, code)
+	)
 	const safeNext = safeReturnPath(next)
 	const url = `${origin}/signin/confirm?token=${token}${safeNext ? `&next=${encodeURIComponent(safeNext)}` : ''}`
-	await currentMailer().send(signInEmail({ to: listener.email, url }))
+	await currentMailer().send(signInEmail({ to: listener.email, url, code }))
 }

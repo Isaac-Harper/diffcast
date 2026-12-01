@@ -26,6 +26,16 @@ async function LoginForm({ searchParams }: { searchParams: Promise<{ error?: str
 
 	return (
 		<form action={login} className="card space-y-4">
+			<input
+				type="text"
+				name="username"
+				value="admin"
+				readOnly
+				autoComplete="username"
+				tabIndex={-1}
+				aria-hidden="true"
+				className="sr-only"
+			/>
 			<Field>
 				<FieldLabel>Password</FieldLabel>
 				<PasswordInput name="password" autoComplete="current-password" required>

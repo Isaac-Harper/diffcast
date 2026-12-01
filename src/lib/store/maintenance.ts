@@ -7,6 +7,7 @@ export interface PurgeCounts {
 	loginTokens: number
 	oauthClients: number
 	rateLimits: number
+	passkeyChallenges: number
 }
 
 function isMissingTable(error: unknown): boolean {
@@ -56,6 +57,17 @@ export async function purgeExpiredRecords(): Promise<PurgeCounts> {
 	} catch (error) {
 		if (!isMissingTable(error)) throw error
 	}
+	let passkeyChallenges = 0
+	try {
+		const deleted = (await sql`
+			DELETE FROM passkey_challenges
+			WHERE expires_at <= now() OR (used_at IS NOT NULL AND used_at < now() - interval '1 hour')
+			RETURNING id
+		`) as unknown[]
+		passkeyChallenges = deleted.length
+	} catch (error) {
+		if (!isMissingTable(error)) throw error
+	}
 	return {
 		workContext: workContext.length,
 		oauthTokens: oauthTokens.length,
@@ -63,5 +75,6 @@ export async function purgeExpiredRecords(): Promise<PurgeCounts> {
 		loginTokens: loginTokens.length,
 		oauthClients: oauthClients.length,
 		rateLimits,
+		passkeyChallenges,
 	}
 }

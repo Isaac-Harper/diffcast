@@ -38,12 +38,14 @@ export function AudioPlayer({
 	label = 'Episode player',
 	onFirstPlay,
 	seekTarget = null,
+	className,
 }: {
 	src: string
 	durationSeconds: number
 	label?: string
 	onFirstPlay?: () => void
 	seekTarget?: { seconds: number; key: number } | null
+	className?: string
 }) {
 	const audio = useRef<HTMLAudioElement>(null)
 	const playRecorded = useRef(false)
@@ -115,7 +117,7 @@ export function AudioPlayer({
 			role="group"
 			aria-label={label}
 			aria-busy={status === 'loading'}
-			className="flex items-center gap-4 rounded-card border border-line bg-bg py-2 pr-4 pl-2"
+			className={`flex items-center gap-4 rounded-card border border-line py-2 pr-4 pl-2 ${className ?? 'bg-bg'}`}
 		>
 			<audio
 				ref={audio}

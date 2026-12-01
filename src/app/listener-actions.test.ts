@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FakeMailer } from '@/lib/email/fake-mailer'
 import {
+	hashLoginCode,
 	hashLoginToken,
 	LISTENER_COOKIE,
 	listenerSigningKey,
@@ -11,12 +12,13 @@ import { signupAttempts } from '@/lib/signup'
 import {
 	cancelSubscription,
 	issueAccountFeedLink,
+	removePasskey,
 	saveAccountDays,
 	sendAccountFeedback,
 	signOutEverywhere,
 	submitAccountFeedback,
 } from './account/actions'
-import { confirmSignIn, requestSignIn } from './signin/actions'
+import { confirmSignIn, requestSignIn, verifySignInCode } from './signin/actions'
 import { startCheckout } from './start/actions'
 
 const SECRET = 's'.repeat(40)
@@ -26,7 +28,8 @@ const state = vi.hoisted(() => ({
 	setCookies: [] as { name: string; value: string }[],
 	ip: '192.0.2.70',
 	served: new Map<string, { id: number; email: string }>(),
-	loginTokens: new Map<string, { listenerId: number; used: boolean }>(),
+	loginTokens: new Map<string, { listenerId: number; used: boolean; codeHash?: string }>(),
+	removedPasskeys: [] as { listenerId: number; passkeyId: number }[],
 	signups: [] as unknown[],
 	recorded: [] as string[],
 	sessions: [] as Record<string, unknown>[],
@@ -141,14 +144,30 @@ vi.mock('@/lib/store/product-feedback', () => ({
 	},
 }))
 vi.mock('@/lib/store/login-tokens', () => ({
-	addLoginToken: async (listenerId: number, hash: string) => {
-		state.loginTokens.set(hash, { listenerId, used: false })
+	addLoginToken: async (listenerId: number, hash: string, _ttlMs?: number, codeHash?: string) => {
+		state.loginTokens.set(hash, { listenerId, used: false, codeHash })
 	},
 	consumeLoginToken: async (hash: string) => {
 		const entry = state.loginTokens.get(hash)
 		if (!entry || entry.used) return null
 		entry.used = true
 		return entry.listenerId
+	},
+	consumeLoginCode: async (listenerId: number, codeHash: string) => {
+		for (const entry of state.loginTokens.values()) {
+			if (entry.listenerId === listenerId && !entry.used && entry.codeHash === codeHash) {
+				entry.used = true
+				return true
+			}
+		}
+		return false
+	},
+}))
+vi.mock('@/lib/store/passkeys', () => ({
+	deletePasskey: async (listenerId: number, passkeyId: number) => {
+		if (listenerId !== 5 || passkeyId !== 11) return false
+		state.removedPasskeys.push({ listenerId, passkeyId })
+		return true
 	},
 }))
 vi.mock('@/lib/store/feed-tokens', () => ({
@@ -177,6 +196,7 @@ beforeEach(() => {
 	state.ip = '192.0.2.70'
 	state.served = new Map([['ana@example.com', { id: 5, email: 'ana@example.com' }]])
 	state.loginTokens = new Map()
+	state.removedPasskeys = []
 	state.signups = []
 	state.sessions = []
 	state.days = []
@@ -246,19 +266,30 @@ describe('start checkout', () => {
 })
 
 describe('sign in', () => {
-	it('emails a one time link to a served listener and gives everyone the same answer', async () => {
+	it('emails a one time link and 6-digit code to a served listener and gives everyone the same answer', async () => {
 		const known = await requestSignIn(IDLE, form({ email: 'Ana@Example.com' }))
 		const unknown = await requestSignIn(IDLE, form({ email: 'nobody@example.com' }))
-		expect(known).toEqual({ status: 'saved', message: SIGN_IN_SENT })
-		expect(unknown).toEqual(known)
+		expect(known).toEqual({ status: 'saved', message: SIGN_IN_SENT, email: 'ana@example.com' })
+		expect(unknown).toEqual({
+			status: 'saved',
+			message: SIGN_IN_SENT,
+			email: 'nobody@example.com',
+		})
 		expect(state.mailer.sent).toHaveLength(1)
 		const link = /token=([0-9a-f]{64})/.exec(state.mailer.sent[0]?.text ?? '')?.[1]
-		if (!link) throw new Error('no link')
+		const code = /^(\d{6}) is your Diffcast sign in code$/.exec(
+			state.mailer.sent[0]?.subject ?? ''
+		)?.[1]
+		if (!link || !code) throw new Error('missing link or code')
 		expect(state.loginTokens.has(link)).toBe(false)
-		expect(state.loginTokens.get(hashLoginToken(link))).toEqual({ listenerId: 5, used: false })
+		expect(state.loginTokens.get(hashLoginToken(link))).toEqual({
+			listenerId: 5,
+			used: false,
+			codeHash: hashLoginCode(5, code),
+		})
 	})
 
-	it('signs in once with the link, then refuses it', async () => {
+	it('signs in once with the link, preserves next on expired links, and refuses reuse', async () => {
 		await requestSignIn(IDLE, form({ email: 'ana@example.com' }))
 		const token = /token=([0-9a-f]{64})/.exec(state.mailer.sent[0]?.text ?? '')?.[1] ?? ''
 		await expect(confirmSignIn(form({ token }))).rejects.toMatchObject({
@@ -268,9 +299,32 @@ describe('sign in', () => {
 		await expect(confirmSignIn(form({ token }))).rejects.toMatchObject({
 			digest: expect.stringMatching(/^NEXT_REDIRECT;.*\/signin\?error=expired/),
 		})
-		await expect(confirmSignIn(form({ token: 'nope' }))).rejects.toMatchObject({
-			digest: expect.stringMatching(/error=expired/),
+		await expect(
+			confirmSignIn(form({ token: 'nope', next: '/oauth/authorize?client_id=abc' }))
+		).rejects.toMatchObject({
+			digest: expect.stringMatching(/\/signin\?error=expired&next=%2Foauth%2Fauthorize/),
 		})
+	})
+
+	it('signs in with the 6-digit code in place and rejects reuse or wrong codes', async () => {
+		await requestSignIn(IDLE, form({ email: 'ana@example.com' }))
+		const code = /^(\d{6}) is your Diffcast sign in code$/.exec(
+			state.mailer.sent[0]?.subject ?? ''
+		)?.[1]
+		if (!code) throw new Error('missing code')
+		const wrong = await verifySignInCode(IDLE, form({ email: 'ana@example.com', code: '000000' }))
+		expect(wrong.status).toBe('error')
+		await expect(
+			verifySignInCode(
+				IDLE,
+				form({ email: 'ana@example.com', code: `${code.slice(0, 3)} ${code.slice(3)}` })
+			)
+		).rejects.toMatchObject({
+			digest: expect.stringMatching(/^NEXT_REDIRECT;.*\/account/),
+		})
+		expect(state.setCookies.map((cookie) => cookie.name)).toEqual([LISTENER_COOKIE])
+		const replay = await verifySignInCode(IDLE, form({ email: 'ana@example.com', code }))
+		expect(replay.status).toBe('error')
 	})
 
 	it('throttles per email without saying so, and per IP', async () => {
@@ -408,6 +462,13 @@ describe('account actions', () => {
 			await expect(cancelSubscription()).rejects.toThrow(/no subscription to cancel/)
 		}
 		expect(state.subscriptionUpdates).toEqual([])
+	})
+
+	it('removes only a passkey belonging to the session listener', async () => {
+		state.cookie = session()
+		await removePasskey(form({ passkeyId: '11' }))
+		expect(state.removedPasskeys).toEqual([{ listenerId: 5, passkeyId: 11 }])
+		await expect(removePasskey(form({ passkeyId: '99' }))).rejects.toThrow(/does not belong/)
 	})
 
 	it('signs out everywhere, this browser included', async () => {

@@ -12,7 +12,9 @@ function escapeHtml(value: string): string {
 type Block =
 	| { kind: 'paragraph'; text: string }
 	| { kind: 'link'; label: string; url: string }
+	| { kind: 'button'; label: string; url: string }
 	| { kind: 'code'; label: string; value: string }
+	| { kind: 'otp'; value: string }
 
 function paragraph(text: string): Block {
 	return { kind: 'paragraph', text }
@@ -22,8 +24,16 @@ function link(label: string, url: string): Block {
 	return { kind: 'link', label, url }
 }
 
+function button(label: string, url: string): Block {
+	return { kind: 'button', label, url }
+}
+
 function code(label: string, value: string): Block {
 	return { kind: 'code', label, value }
+}
+
+function otp(value: string): Block {
+	return { kind: 'otp', value }
 }
 
 const FOOTER = `Diffcast. What changed since yesterday. ${SITE_URL.replace('https://', '')}`
@@ -32,12 +42,13 @@ const BAR = 'height:3px;font-size:0;line-height:0;border-radius:1px'
 
 const MARK = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;border-collapse:collapse"><tr><td style="width:16px;padding:0 10px 0 0;vertical-align:middle"><table role="presentation" width="16" cellpadding="0" cellspacing="0" style="width:16px;border-collapse:collapse"><tr><td style="width:62%;background:#b0271f;${BAR}">&nbsp;</td><td style="width:38%;${BAR}">&nbsp;</td></tr><tr><td colspan="2" style="height:3px;font-size:0;line-height:0">&nbsp;</td></tr><tr><td colspan="2" style="background:#136c39;${BAR}">&nbsp;</td></tr></table></td><td class="dc-wordmark" style="vertical-align:middle;font-family:ui-monospace,Menlo,monospace;font-size:16px;font-weight:600;letter-spacing:-0.03em;color:#111415">diffcast</td></tr></table>`
 
-const STYLES = `<style>:root{color-scheme:light dark}@media (prefers-color-scheme:dark){body{background:#0e1011!important;color:#eceeef!important}.dc-card{background:#15181a!important;border-color:#272c2f!important}.dc-muted{color:#a0a7ac!important}.dc-code{background:#1c2022!important;border-color:#272c2f!important;color:#eceeef!important}.dc-link,.dc-wordmark{color:#eceeef!important}}</style>`
+const STYLES = `<style>:root{color-scheme:light dark}@media (prefers-color-scheme:dark){body{background:#0e1011!important;color:#eceeef!important}.dc-card{background:#15181a!important;border-color:#272c2f!important}.dc-muted{color:#a0a7ac!important}.dc-code{background:#1c2022!important;border-color:#272c2f!important;color:#eceeef!important}.dc-btn{background:#eceeef!important;color:#0e1011!important}.dc-link,.dc-wordmark{color:#eceeef!important}}</style>`
 
 function renderText(blocks: Block[]): string {
 	const body = blocks
 		.map((block) => {
 			if (block.kind === 'paragraph') return block.text
+			if (block.kind === 'otp') return `Sign in code: ${block.value}`
 			if (block.kind === 'code') return `${block.label}:\n${block.value}`
 			return `${block.label}:\n${block.url}`
 		})
@@ -50,6 +61,13 @@ function renderHtml(heading: string, blocks: Block[]): string {
 		.map((block) => {
 			if (block.kind === 'paragraph') {
 				return `<p style="margin:0 0 16px;line-height:1.6">${escapeHtml(block.text)}</p>`
+			}
+			if (block.kind === 'otp') {
+				const spaced = `${block.value.slice(0, 3)} ${block.value.slice(3)}`
+				return `<p class="dc-code" style="margin:0 0 18px;padding:14px 16px;background:#eff1f1;border:1px solid #e1e4e5;border-radius:8px;font-family:ui-monospace,Menlo,monospace;font-size:26px;font-weight:600;letter-spacing:0.18em;text-align:center;color:#111415">${escapeHtml(spaced)}</p>`
+			}
+			if (block.kind === 'button') {
+				return `<p style="margin:0 0 18px"><a class="dc-btn" href="${escapeHtml(block.url)}" style="display:inline-block;padding:11px 18px;background:#111415;color:#ffffff;border-radius:6px;text-decoration:none;font-weight:500;font-size:15px">${escapeHtml(block.label)}</a></p>`
 			}
 			if (block.kind === 'code') {
 				return `<p class="dc-muted" style="margin:0 0 4px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#565d62">${escapeHtml(block.label)}</p><p class="dc-code" style="margin:0 0 16px;padding:10px 12px;background:#eff1f1;border:1px solid #e1e4e5;border-radius:6px;font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all;color:#111415">${escapeHtml(block.value)}</p>`
@@ -86,12 +104,24 @@ export function welcomeEmail(input: {
 	])
 }
 
-export function signInEmail(input: { to: string; url: string }): EmailMessage {
-	return message(input.to, 'Your Diffcast sign in link', 'Sign in to Diffcast', [
-		paragraph('Open this link to sign in. It works once and expires in 30 minutes.'),
-		link('Sign in', input.url),
-		paragraph('If you did not ask for this, ignore this email. Nothing changes.'),
-	])
+export function signInEmail(input: { to: string; url: string; code?: string }): EmailMessage {
+	const subject = input.code
+		? `${input.code} is your Diffcast sign in code`
+		: 'Your Diffcast sign in link'
+	const blocks: Block[] = input.code
+		? [
+				paragraph('Enter this code on the sign in page (expires in 10 minutes):'),
+				otp(input.code),
+				paragraph('Or open this one-time link (expires in 30 minutes):'),
+				button('Sign in to Diffcast', input.url),
+				paragraph('If you did not ask for this, ignore this email. Nothing changes.'),
+			]
+		: [
+				paragraph('Open this link to sign in. It works once and expires in 30 minutes.'),
+				button('Sign in to Diffcast', input.url),
+				paragraph('If you did not ask for this, ignore this email. Nothing changes.'),
+			]
+	return message(input.to, subject, 'Sign in to Diffcast', blocks)
 }
 
 export function subscriptionEndedEmail(input: { to: string }): EmailMessage {

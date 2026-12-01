@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { CONTAINER, ROW, SiteFooter, SiteHeader } from '@/app/components/site-chrome'
+import { sessionListenerId } from '@/lib/listener-auth'
 import { safeReturnPath } from '@/lib/return-path'
 import { SignInForm } from './signin-form'
 
@@ -10,49 +12,63 @@ export const metadata: Metadata = {
 	robots: { index: false, follow: false },
 }
 
-async function Notice({
+function Notices({
 	query,
 	next,
 }: {
 	query: Record<string, string | string[] | undefined>
 	next: string | null
 }) {
+	const notices: { key: string; role: 'status' | 'alert'; className: string; text: string }[] = []
 	if (next?.startsWith('/oauth/authorize')) {
-		return (
-			<p role="status" className="card mb-6 text-sm text-pretty">
-				Sign in to connect your agent. Open the emailed link in this browser.
-			</p>
-		)
+		notices.push({
+			key: 'oauth',
+			role: 'status',
+			className: 'card text-sm text-pretty',
+			text: 'Sign in to connect your agent. Enter the 6-digit code from your email to stay in this browser.',
+		})
 	}
 	if (query['error'] === 'expired') {
-		return (
-			<p role="alert" className="card mb-6 border-warn-line bg-warn-soft text-sm">
-				That sign in link has expired or was already used. Ask for a new one below.
-			</p>
-		)
+		notices.push({
+			key: 'expired',
+			role: 'alert',
+			className: 'card border-warn-line bg-warn-soft text-sm',
+			text: 'That sign in link has expired or was already used. Ask for a new code below.',
+		})
 	}
 	if (query['error'] === 'throttled') {
-		return (
-			<p role="alert" className="card mb-6 border-warn-line bg-warn-soft text-sm">
-				Too many attempts from this network. Wait ten minutes and try again.
-			</p>
-		)
+		notices.push({
+			key: 'throttled',
+			role: 'alert',
+			className: 'card border-warn-line bg-warn-soft text-sm',
+			text: 'Too many attempts from this network. Wait ten minutes and try again.',
+		})
 	}
 	if (query['signed_out'] === 'everywhere') {
-		return (
-			<p role="status" className="mb-6 text-sm text-muted">
-				Signed out everywhere. Every browser needs a new sign in link.
-			</p>
-		)
+		notices.push({
+			key: 'signed_out_all',
+			role: 'status',
+			className: 'text-sm text-muted',
+			text: 'Signed out everywhere. Every browser needs a new sign in.',
+		})
+	} else if (query['signed_out'] === '1') {
+		notices.push({
+			key: 'signed_out',
+			role: 'status',
+			className: 'text-sm text-muted',
+			text: 'Signed out.',
+		})
 	}
-	if (query['signed_out'] === '1') {
-		return (
-			<p role="status" className="mb-6 text-sm text-muted">
-				Signed out.
-			</p>
-		)
-	}
-	return null
+	if (notices.length === 0) return null
+	return (
+		<div className="mb-6 space-y-3">
+			{notices.map((item) => (
+				<p key={item.key} role={item.role} className={item.className}>
+					{item.text}
+				</p>
+			))}
+		</div>
+	)
 }
 
 async function SignInArea({
@@ -62,9 +78,13 @@ async function SignInArea({
 }) {
 	const query = await searchParams
 	const next = safeReturnPath(query['next'])
+	if (!query['signed_out']) {
+		const signedInId = await sessionListenerId()
+		if (signedInId !== null) redirect(next ?? '/account')
+	}
 	return (
 		<>
-			<Notice query={query} next={next} />
+			<Notices query={query} next={next} />
 			<div className="rounded-card border border-line bg-surface p-6">
 				<SignInForm next={next} />
 			</div>
@@ -74,7 +94,7 @@ async function SignInArea({
 
 function CardPlaceholder() {
 	return (
-		<div aria-hidden="true" className="h-[10.25rem] rounded-card border border-line bg-surface" />
+		<div aria-hidden="true" className="h-[11.5rem] rounded-card border border-line bg-surface" />
 	)
 }
 
@@ -90,7 +110,7 @@ export default function SignInPage({ searchParams }: PageProps<'/signin'>) {
 				<div>
 					<h1 className="text-title font-semibold text-balance">Sign in</h1>
 					<p className="mt-4 max-w-[36ch] text-lg leading-8 text-pretty text-muted">
-						Enter your subscription email for a one time link.
+						Get a 6-digit code by email, or use a saved passkey.
 					</p>
 				</div>
 				<div>

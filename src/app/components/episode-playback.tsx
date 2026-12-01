@@ -32,9 +32,10 @@ export function EpisodePlayback({
 					durationSeconds={durationSeconds}
 					label={`Player for ${title}`}
 					seekTarget={seekTarget}
+					className="bg-surface"
 				/>
 			)}
-			<p className="text-pretty">{summary}</p>
+			<p className="text-sm leading-relaxed text-pretty text-muted sm:text-base">{summary}</p>
 			<SegmentList segments={segments} onSeek={audioSrc ? handleSeek : undefined} />
 		</>
 	)

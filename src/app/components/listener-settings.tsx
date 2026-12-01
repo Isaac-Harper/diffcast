@@ -21,16 +21,18 @@ export function InterestsForm({
 	action,
 	hidden = {},
 	interests,
+	compact = false,
 }: {
 	action: SettingsAction
 	hidden?: Readonly<Record<string, string>>
 	interests: readonly InterestRow[]
+	compact?: boolean
 }) {
 	const [result, formAction] = useActionState(action, IDLE)
 	return (
 		<form action={formAction} className="space-y-4">
 			<HiddenFields fields={hidden} />
-			<InterestsEditor initial={interests} />
+			<InterestsEditor initial={interests} compact={compact} />
 			<div className="flex flex-wrap items-center gap-3">
 				<SubmitButton variant="solid">Save interests</SubmitButton>
 				<FormStatus status={result.status} message={result.message} />
