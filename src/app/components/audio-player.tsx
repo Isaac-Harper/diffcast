@@ -321,8 +321,8 @@ export function AudioPlayer({
 								const x = i * step + (step - barWidth) / 2
 								const played = barFraction <= playedFraction
 
-								ctx.fillStyle = played ? add : inLens ? fg : edge
-								ctx.globalAlpha = played ? (inLens ? 1 : 0.88) : inLens ? 0.58 : 0.34
+								ctx.fillStyle = played ? add : fg
+								ctx.globalAlpha = played ? (inLens ? 1 : 0.92) : inLens ? 0.72 : 0.28
 								ctx.fillRect(x, midY - barHeight / 2, barWidth, barHeight)
 							}
 							ctx.globalAlpha = 1
