@@ -1,6 +1,6 @@
 'use client'
 
-import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
+import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import type { ReactNode } from 'react'
 import { useState, useSyncExternalStore } from 'react'
 
@@ -67,6 +67,7 @@ export function WorkspaceTabs({
 						{tab.label}
 					</TabsTab>
 				))}
+				<TabsIndicator />
 			</TabsList>
 			{tabs.map((tab) => (
 				<TabsPanel key={tab.id} value={tab.id} className="pt-7 sm:pt-8">

@@ -1,7 +1,8 @@
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Segment, Turn } from '../../../shared/contract.ts'
-import { ffmpeg, probeDurationSeconds } from './child-process.ts'
+import { computeWaveformPeaks, WAVEFORM_BUCKETS } from '../../../shared/waveform.ts'
+import { ffmpeg, ffmpegStdoutBuffer, probeDurationSeconds } from './child-process.ts'
 import { log } from './log.ts'
 
 const GAP_BETWEEN_SEGMENTS_SECONDS = 0.85
@@ -13,6 +14,7 @@ export type MixedEpisode = {
 	durationSeconds: number
 	bytes: number
 	segmentStarts: Record<number, number>
+	waveform: number[]
 }
 
 export function gapAfter(turns: Turn[], index: number): number {
@@ -193,16 +195,40 @@ async function readSavedStarts(audioFile: string): Promise<Record<number, number
 	}
 }
 
+export async function extractWaveformPeaks(
+	file: string,
+	buckets = WAVEFORM_BUCKETS
+): Promise<number[]> {
+	const pcm = await ffmpegStdoutBuffer([
+		'-i',
+		file,
+		'-ac',
+		'1',
+		'-ar',
+		'4000',
+		'-f',
+		's16le',
+		'pipe:1',
+	])
+	const sampleCount = Math.floor(pcm.byteLength / 2)
+	const samples = new Int16Array(pcm.buffer, pcm.byteOffset, sampleCount)
+	return computeWaveformPeaks(samples, buckets)
+}
+
 export async function probeMix(
 	file: string,
 	starts?: Record<number, number>
 ): Promise<MixedEpisode> {
-	const durationSeconds = await probeDurationSeconds(file)
-	const { size } = await stat(file)
+	const [durationSeconds, fileStat, waveform] = await Promise.all([
+		probeDurationSeconds(file),
+		stat(file),
+		extractWaveformPeaks(file),
+	])
 	return {
 		file,
 		durationSeconds,
-		bytes: size,
+		bytes: fileStat.size,
 		segmentStarts: starts ?? (await readSavedStarts(file)),
+		waveform,
 	}
 }

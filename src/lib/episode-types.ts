@@ -17,6 +17,7 @@ export interface FeedEpisode {
 	audio_url: string
 	audio_bytes: number
 	duration_seconds: number
+	waveform?: number[] | null
 	created_at?: string
 	updated_at?: string
 }

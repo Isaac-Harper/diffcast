@@ -18,13 +18,17 @@ const CLIENTS: readonly { id: ClientId; label: string }[] = [
 
 function Snippet({ label, value, wrap = false }: { label: string; value: string; wrap?: boolean }) {
 	return (
-		<div className="overflow-hidden rounded-control border border-line bg-sunken">
-			<div className="flex items-center justify-between gap-2 border-b border-line px-3 py-1.5">
-				<span className="font-mono text-xs text-muted">{label}</span>
-				<CopyButton value={value} label={label} />
+		<div className="overflow-hidden rounded-control border border-[#23232c] bg-[#0b0b0e] text-[#f4f4f6]">
+			<div className="flex items-center justify-between gap-2 border-b border-[#23232c] px-3 py-1.5">
+				<span className="font-mono text-xs text-[#8e8e99]">{label}</span>
+				<CopyButton
+					value={value}
+					label={label}
+					className="h-7! border-[#32323d]! bg-[#16161c]! px-2.5! text-[#fafafa]! hover:border-[#6b6b78]!"
+				/>
 			</div>
 			<pre
-				className={`px-3 py-2.5 font-mono text-xs leading-relaxed ${
+				className={`px-3 py-3 font-mono text-xs leading-relaxed ${
 					wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'overflow-x-auto whitespace-pre'
 				}`}
 			>

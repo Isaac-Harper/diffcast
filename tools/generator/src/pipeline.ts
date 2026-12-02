@@ -211,6 +211,7 @@ export async function produceEpisode(
 			audioUrl,
 			audioBytes: mixed.bytes,
 			durationSeconds: mixed.durationSeconds,
+			...(mixed.waveform.length > 0 ? { waveform: mixed.waveform } : {}),
 		})
 		log(`listener ${listenerId}: episode saved ${JSON.stringify(response)}`)
 	})

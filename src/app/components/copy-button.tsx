@@ -3,7 +3,15 @@
 import { Button } from '@ui-sdk/react/button'
 import { useState } from 'react'
 
-export function CopyButton({ value, label }: { value: string; label: string }) {
+export function CopyButton({
+	value,
+	label,
+	className = '',
+}: {
+	value: string
+	label: string
+	className?: string
+}) {
 	const [copied, setCopied] = useState(false)
 
 	async function copy() {
@@ -13,7 +21,12 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
 	}
 
 	return (
-		<Button onClick={copy} className="shrink-0">
+		<Button
+			onClick={copy}
+			className={`shrink-0 font-mono text-xs ${
+				copied ? 'border-add! bg-add! text-[#051a0f]!' : ''
+			} ${className}`}
+		>
 			<span aria-live="polite">
 				{copied ? 'Copied' : 'Copy'}
 				<span className="sr-only"> {label}</span>

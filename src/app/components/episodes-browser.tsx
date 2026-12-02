@@ -1,8 +1,8 @@
 'use client'
 
 import { Button } from '@ui-sdk/react/button'
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible'
-import { Separator } from '@ui-sdk/react/separator'
+import { Collapsible, CollapsiblePanel } from '@ui-sdk/react/collapsible'
+import { Popover, PopoverContent, PopoverTrigger } from '@ui-sdk/react/popover'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import type { FeedEpisode, Listened, Useful } from '@/lib/episode-types'
 import { formatDate, formatMinutes } from '@/lib/format'
@@ -24,13 +24,11 @@ function subscribeHash(callback: () => void) {
 const getHash = () => window.location.hash
 const getServerHash = () => ''
 
-function feedbackSummary(current: EpisodeFeedbackSnapshot | null): string {
-	if (!current) return 'Rate this episode'
-	if (current.useful === 'up') return 'Rated · Useful'
-	if (current.useful === 'down') return 'Rated · Not useful'
-	if (current.listened === 'yes') return 'Rated · Listened'
-	if (current.listened === 'partly') return 'Rated · Partly listened'
-	return 'Rated · Skipped'
+function feedbackLabel(current: EpisodeFeedbackSnapshot | null): string {
+	if (!current) return 'Rate'
+	if (current.useful === 'up') return 'Useful'
+	if (current.useful === 'down') return 'Not useful'
+	return 'Rated'
 }
 
 function parseEpisodeHash(hash: string): number | null {
@@ -57,6 +55,7 @@ export function EpisodesBrowser({
 }) {
 	const hash = useSyncExternalStore(subscribeHash, getHash, getServerHash)
 	const [manual, setManual] = useState<{ id: number; seenHash: string } | null>(null)
+	const [pickerOpen, setPickerOpen] = useState(false)
 	const [feedbackState, setFeedbackState] = useState<{ episodeId: number; open: boolean } | null>(
 		null
 	)
@@ -85,104 +84,178 @@ export function EpisodesBrowser({
 			? feedbackState.open
 			: matchedHashId === active.id && (!manual || manual.seenHash !== hash)
 
+	const hasOlder = activeIndex < episodes.length - 1
+	const hasNewer = activeIndex > 0
+
 	function chooseEpisode(id: number) {
 		setManual({ id, seenHash: hash })
 		setFeedbackState({ episodeId: id, open: false })
+		setPickerOpen(false)
 		if (typeof window !== 'undefined') {
 			window.history.replaceState(null, '', `#episode-${id}`)
 		}
 		stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 	}
 
-	return (
-		<div className="space-y-8">
-			<article ref={stageRef} id={`episode-${active.id}`} className="scroll-mt-8 space-y-5">
-				<header className="space-y-1.5">
-					<p className="font-mono text-xs text-muted tabular-nums">
-						{formatDate(active.published_on)} · {formatMinutes(active.duration_seconds)}
-						{activeIndex === 0 && episodes.length > 1 ? ' · Latest' : ''}
-					</p>
-					<h2 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
-						{active.title}
-					</h2>
-				</header>
+	const feedbackButton = (
+		<Button
+			type="button"
+			data-variant="quiet"
+			aria-expanded={feedbackOpen}
+			onClick={() => setFeedbackState({ episodeId: active.id, open: !feedbackOpen })}
+			className={`h-8! px-2.5! font-mono text-xs ${
+				activeFeedback?.useful === 'up'
+					? 'bg-add-soft! font-semibold! text-add!'
+					: activeFeedback?.useful === 'down'
+						? 'bg-del-soft! font-semibold! text-del!'
+						: ''
+			}`}
+		>
+			{feedbackLabel(activeFeedback)}
+		</Button>
+	)
 
-				<EpisodePlayback
+	const feedbackPanel = (
+		<Collapsible
+			open={feedbackOpen}
+			onOpenChange={(open) => setFeedbackState({ episodeId: active.id, open })}
+		>
+			<CollapsiblePanel className="border-b border-line py-5">
+				<FeedbackForm
 					key={active.id}
-					audioSrc={activeAudio}
-					durationSeconds={active.duration_seconds}
-					title={active.title}
-					summary={active.summary}
-					segments={active.segments}
+					action={feedbackAction}
+					hidden={feedbackHidden}
+					episodeId={active.id}
+					episodeDate={formatDate(active.published_on)}
+					current={activeFeedback}
+					borderless
 				/>
+			</CollapsiblePanel>
+		</Collapsible>
+	)
 
-				<Separator decorative />
-
-				<Collapsible
-					open={feedbackOpen}
-					onOpenChange={(open) => setFeedbackState({ episodeId: active.id, open })}
-				>
-					<CollapsibleTrigger data-row="">
-						<span className={activeFeedback ? 'font-medium text-fg' : 'font-normal text-muted'}>
-							{feedbackSummary(activeFeedback)}
-						</span>
-					</CollapsibleTrigger>
-					<CollapsiblePanel className="pt-4">
-						<FeedbackForm
-							key={active.id}
-							action={feedbackAction}
-							hidden={feedbackHidden}
-							episodeId={active.id}
-							episodeDate={formatDate(active.published_on)}
-							current={activeFeedback}
-							borderless
-						/>
-					</CollapsiblePanel>
-				</Collapsible>
-			</article>
-
-			{episodes.length > 1 && (
-				<>
-					<Separator decorative />
-					<section aria-labelledby="archive-heading" className="space-y-3">
-						<h3 id="archive-heading" className="font-mono text-xs text-muted">
-							All episodes
-						</h3>
-						<ul className="divide-y divide-line border-t border-line">
-							{episodes.map((episode) => {
-								const isCurrent = episode.id === active.id
-								return (
-									<li key={episode.id}>
+	return (
+		<article ref={stageRef} id={`episode-${active.id}`} className="scroll-mt-8">
+			<header className="mb-6 space-y-3">
+				<div className="flex items-center justify-between gap-4">
+					{episodes.length > 1 ? (
+						<div className="-ml-1.5 flex items-center gap-0.5 font-mono text-xs">
+							<Button
+								type="button"
+								data-variant="quiet"
+								disabled={!hasOlder}
+								aria-label="Older episode"
+								onClick={() => {
+									const older = episodes[activeIndex + 1]
+									if (older) chooseEpisode(older.id)
+								}}
+								className="h-7! w-7! p-0!"
+							>
+								‹
+							</Button>
+							<Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+								<PopoverTrigger
+									render={
 										<Button
 											type="button"
-											data-row=""
-											aria-current={isCurrent ? 'true' : undefined}
-											onClick={() => chooseEpisode(episode.id)}
-											className={`min-h-12 gap-4 py-3 ${
-												isCurrent ? 'font-medium text-fg' : 'text-muted'
-											}`}
-										>
-											<span className="flex min-w-0 items-baseline gap-2.5">
-												<span
-													aria-hidden="true"
-													className={`inline-block size-1.5 shrink-0 translate-y-[-1px] rounded-full ${
-														isCurrent ? 'bg-fg' : 'bg-transparent'
-													}`}
-												/>
-												<span className="truncate text-sm">{episode.title}</span>
-											</span>
-											<span className="shrink-0 font-mono text-xs text-muted tabular-nums">
-												{formatDate(episode.published_on)} ·{' '}
-												{formatMinutes(episode.duration_seconds)}
-											</span>
-										</Button>
-									</li>
-								)
-							})}
-						</ul>
-					</section>
-				</>
+											data-variant="quiet"
+											className="h-7! gap-1.5 px-2! font-mono text-xs font-medium text-fg!"
+										/>
+									}
+								>
+									<span>
+										{activeIndex === 0
+											? `Latest · ${formatDate(active.published_on)}`
+											: formatDate(active.published_on)}
+									</span>
+									<span aria-hidden="true" className="text-[10px] text-muted">
+										▾
+									</span>
+								</PopoverTrigger>
+								<PopoverContent
+									align="start"
+									sideOffset={6}
+									className="w-[min(26rem,calc(100vw-2rem))]"
+								>
+									<ul className="max-h-72 divide-y divide-line overflow-y-auto">
+										{episodes.map((episode) => {
+											const isCurrent = episode.id === active.id
+											return (
+												<li key={episode.id}>
+													<Button
+														type="button"
+														data-row=""
+														aria-current={isCurrent ? 'true' : undefined}
+														onClick={() => chooseEpisode(episode.id)}
+														className={`grid! grid-cols-[4.5rem_1fr]! items-baseline gap-3 px-3.5! py-3 text-left ${
+															isCurrent
+																? 'bg-sunken shadow-[inset_2.5px_0_0_var(--add)]'
+																: 'hover:bg-sunken/70'
+														}`}
+													>
+														<span
+															className={`font-mono text-xs tabular-nums ${
+																isCurrent ? 'font-semibold text-add' : 'text-muted'
+															}`}
+														>
+															{formatDate(episode.published_on)}
+														</span>
+														<span className="text-xs leading-snug font-medium text-fg">
+															{episode.title}
+														</span>
+													</Button>
+												</li>
+											)
+										})}
+									</ul>
+								</PopoverContent>
+							</Popover>
+							<Button
+								type="button"
+								data-variant="quiet"
+								disabled={!hasNewer}
+								aria-label="Newer episode"
+								onClick={() => {
+									const newer = episodes[activeIndex - 1]
+									if (newer) chooseEpisode(newer.id)
+								}}
+								className="h-7! w-7! p-0!"
+							>
+								›
+							</Button>
+						</div>
+					) : (
+						<p className="font-mono text-xs text-muted tabular-nums">
+							{formatDate(active.published_on)}
+						</p>
+					)}
+					<span className="font-mono text-xs text-muted tabular-nums">
+						{formatMinutes(active.duration_seconds)}
+					</span>
+				</div>
+
+				<h2 className="text-2xl font-bold tracking-[-0.04em] text-balance sm:text-[2rem] sm:leading-[1.06]">
+					{active.title}
+				</h2>
+			</header>
+
+			<EpisodePlayback
+				key={active.id}
+				audioSrc={activeAudio}
+				durationSeconds={active.duration_seconds}
+				title={active.title}
+				segments={active.segments}
+				waveform={active.waveform}
+				playerActions={feedbackButton}
+				afterPlayer={activeAudio ? feedbackPanel : undefined}
+			/>
+
+			{!activeAudio && (
+				<div className="mt-4">
+					{feedbackButton}
+					{feedbackPanel}
+				</div>
 			)}
-		</div>
+		</article>
 	)
 }
