@@ -173,8 +173,7 @@ export async function recentFeedbackNotesForListeners(
 export async function listFeedEpisodes(listenerId: number, limit: number): Promise<FeedEpisode[]> {
 	return (await sql`
 		SELECT id, published_on::text, title, summary, segments, audio_url,
-			audio_bytes::float8 AS audio_bytes, duration_seconds, waveform,
-			created_at::text, updated_at::text
+			audio_bytes::float8 AS audio_bytes, duration_seconds, created_at::text, updated_at::text
 		FROM episodes WHERE listener_id = ${listenerId} ORDER BY published_on DESC LIMIT ${limit}
 	`) as FeedEpisode[]
 }
@@ -209,23 +208,21 @@ export async function listenerEpisodeOnDate(
 export async function upsertEpisode(
 	body: EpisodeRequest
 ): Promise<{ id: number; replaced: boolean; oldAudioUrl: string | null }> {
-	const waveformJson = body.waveform ? JSON.stringify(body.waveform) : null
 	const rows = (await sql`
 		WITH old AS (
 			SELECT audio_url FROM episodes
 			WHERE listener_id = ${body.listenerId} AND published_on = ${body.date}::date
 		)
 		INSERT INTO episodes (listener_id, published_on, title, summary, story_count, segments, turns,
-			metrics, audio_url, audio_bytes, duration_seconds, waveform)
+			metrics, audio_url, audio_bytes, duration_seconds)
 		VALUES (${body.listenerId}, ${body.date}::date, ${body.title}, ${body.summary}, ${body.storyCount},
 			${JSON.stringify(body.segments)}::jsonb, ${JSON.stringify(body.turns)}::jsonb,
 			${JSON.stringify(body.metrics)}::jsonb, ${body.audioUrl}, ${body.audioBytes},
-			${body.durationSeconds}, ${waveformJson}::jsonb)
+			${body.durationSeconds})
 		ON CONFLICT (listener_id, published_on) DO UPDATE SET title = EXCLUDED.title,
 			summary = EXCLUDED.summary, story_count = EXCLUDED.story_count, segments = EXCLUDED.segments,
 			turns = EXCLUDED.turns, metrics = EXCLUDED.metrics, audio_url = EXCLUDED.audio_url,
 			audio_bytes = EXCLUDED.audio_bytes, duration_seconds = EXCLUDED.duration_seconds,
-			waveform = COALESCE(EXCLUDED.waveform, episodes.waveform),
 			updated_at = now()
 		RETURNING id, (SELECT audio_url FROM old) AS old_audio_url
 	`) as { id: number; old_audio_url: string | null }[]

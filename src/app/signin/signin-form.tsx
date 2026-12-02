@@ -107,7 +107,7 @@ export function SignInForm({ next }: { next: string | null }) {
 								<OTPInputSlot index={1} />
 								<OTPInputSlot index={2} />
 							</OTPInputGroup>
-							<OTPInputSeparator />
+							<OTPInputSeparator>-</OTPInputSeparator>
 							<OTPInputGroup>
 								<OTPInputSlot index={3} />
 								<OTPInputSlot index={4} />

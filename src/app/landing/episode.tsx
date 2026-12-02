@@ -9,7 +9,6 @@ const EXAMPLE: EpisodeCardData = {
 	title: 'A new open model and a vote on bike lanes',
 	audioSrc: null,
 	audioSeconds: null,
-	waveform: null,
 	notes: [
 		{
 			kind: 'news',
@@ -75,7 +74,6 @@ function sampleCard(): EpisodeCardData | null {
 		title: sample.title,
 		audioSrc: SAMPLE_AUDIO_PATH,
 		audioSeconds: sample.durationSeconds,
-		waveform: sample.waveform ?? null,
 		notes: sample.segments.map((segment) => ({
 			kind: segment.kind,
 			heading: segment.heading,

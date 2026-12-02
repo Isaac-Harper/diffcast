@@ -23,28 +23,6 @@ export async function ffmpeg(args: string[]): Promise<void> {
 	if (result.code !== 0) throw new Error(`ffmpeg failed: ${result.stderr.trim().slice(-500)}`)
 }
 
-export function ffmpegStdoutBuffer(args: string[]): Promise<Buffer> {
-	return new Promise((resolve, reject) => {
-		const child = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', ...args], {
-			stdio: ['ignore', 'pipe', 'pipe'],
-		})
-		const chunks: Buffer[] = []
-		let stderr = ''
-		child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk))
-		child.stderr.on('data', (chunk: Buffer) => {
-			stderr += chunk.toString()
-		})
-		child.on('error', reject)
-		child.on('close', (code) => {
-			if (code !== 0) {
-				reject(new Error(`ffmpeg failed: ${stderr.trim().slice(-500)}`))
-				return
-			}
-			resolve(Buffer.concat(chunks))
-		})
-	})
-}
-
 export async function probeDurationSeconds(file: string): Promise<number> {
 	const result = await runProcess('ffprobe', [
 		'-v',

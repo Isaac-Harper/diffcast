@@ -10,13 +10,11 @@ export function CopyButton({
 	label,
 	onCopy,
 	trackFeedCopy,
-	className = '',
 }: {
 	value: string
 	label: string
 	onCopy?: () => void
 	trackFeedCopy?: { surface: 'welcome' | ListenerSurface; linkType: 'feed' | 'episodes_page' }
-	className?: string
 }) {
 	const [copied, setCopied] = useState(false)
 
@@ -34,12 +32,7 @@ export function CopyButton({
 	}
 
 	return (
-		<Button
-			onClick={copy}
-			className={`shrink-0 font-mono text-xs ${
-				copied ? 'border-add! bg-add! text-[#051a0f]!' : ''
-			} ${className}`}
-		>
+		<Button onClick={copy} className="shrink-0">
 			<span aria-live="polite">
 				{copied ? 'Copied' : 'Copy'}
 				<span className="sr-only"> {label}</span>

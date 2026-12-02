@@ -15,23 +15,21 @@ export function DaysField({
 		<Field>
 			<FieldLabel className={labelHidden ? 'sr-only' : undefined}>Days</FieldLabel>
 			{description && <FieldDescription>{description}</FieldDescription>}
-			<CheckboxGroup
-				name="days"
-				required
-				defaultValue={defaultDays.map(String)}
-				data-chips=""
-				className="grid! grid-cols-7 gap-1.5! sm:gap-2!"
-			>
+			<CheckboxGroup name="days" required defaultValue={defaultDays.map(String)} data-chips="">
 				{ISO_WEEKDAYS.map((day) => (
-					<label key={day} className="group h-12! flex-col justify-center gap-1.5 px-1! text-muted">
+					<label
+						key={day}
+						className="group gap-1.5 text-muted has-data-checked:border-fg has-data-checked:bg-sunken has-data-checked:font-semibold has-data-checked:text-fg has-data-checked:ring-1 has-data-checked:ring-fg"
+					>
 						<Checkbox value={String(day)} />
-						<span aria-hidden="true" className="leading-none">
-							{DAY_NAMES[day]?.short}
-						</span>
-						<span
+						<svg
+							viewBox="0 0 16 16"
 							aria-hidden="true"
-							className="h-0.5 w-1.5 bg-line transition-all group-has-data-checked:w-3.5 group-has-data-checked:bg-add"
-						/>
+							className="hidden size-3.5 shrink-0 text-add group-has-data-checked:inline"
+						>
+							<path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2.2" />
+						</svg>
+						<span aria-hidden="true">{DAY_NAMES[day]?.short}</span>
 						<span className="sr-only">{DAY_NAMES[day]?.long}</span>
 					</label>
 				))}

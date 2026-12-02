@@ -13,8 +13,6 @@ export const EPISODE_FORMATS = ['daily', 'weekly_recap', 'week_ahead'] as const
 export const WORDS_PER_MINUTE = 150
 export const MAX_AUDIO_BYTES = 60 * 1024 * 1024
 
-export const waveformPeaksSchema = z.array(z.number().int().min(0).max(100)).min(16).max(240)
-
 function isHttpUrl(value: string): boolean {
 	try {
 		const url = new URL(value)
@@ -146,7 +144,6 @@ export const episodeRequestSchema = z.union([episodeScriptSchema, quietEpisodeSc
 			.number()
 			.positive()
 			.max(60 * 60),
-		waveform: waveformPeaksSchema.optional(),
 	})
 )
 

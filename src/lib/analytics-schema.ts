@@ -37,11 +37,10 @@ export interface AnalyticsEventMap {
 
 	episode_played: { surface: PlaybackSurface }
 	episode_milestone: { surface: PlaybackSurface; milestone: PlaybackMilestone }
-	player_speed_changed: { surface: PlaybackSurface; speed: number }
 	player_chapter_selected: { surface: PlaybackSurface; kind: string }
-	player_scrubbed: { surface: PlaybackSurface; method: 'loupe' | 'slider' | 'skip' }
+	player_scrubbed: { surface: PlaybackSurface; method: 'slider' }
 	episode_source_clicked: { surface: PlaybackSurface; host: string }
-	episode_switched: { surface: ListenerSurface; method: 'older' | 'newer' | 'picker' }
+	episode_switched: { surface: ListenerSurface; method: 'archive' }
 
 	workspace_tab_changed: { surface: ListenerSurface; tab: string }
 	interests_saved: { surface: ListenerSurface; count: number; active_count: number }

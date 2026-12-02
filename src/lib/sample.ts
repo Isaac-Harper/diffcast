@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { SEGMENT_KINDS, sourceSchema, waveformPeaksSchema } from '@shared/contract'
+import { SEGMENT_KINDS, sourceSchema } from '@shared/contract'
 
 export const SAMPLE_AUDIO_PATH = '/sample/diffcast-sample.mp3'
 
@@ -11,7 +11,6 @@ const sampleSchema = z.object({
 	publishedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 	durationSeconds: z.number().positive(),
 	audioBytes: z.number().int().positive(),
-	waveform: waveformPeaksSchema.optional(),
 	segments: z
 		.array(
 			z.object({
