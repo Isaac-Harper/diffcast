@@ -1,5 +1,5 @@
 import { Resend } from 'resend'
-import { FROM_ADDRESS, REPLY_TO } from './mailer'
+import { FROM_ADDRESS } from './mailer'
 import type { EmailMessage, Mailer } from './mailer'
 
 export class ResendMailer implements Mailer {
@@ -8,7 +8,6 @@ export class ResendMailer implements Mailer {
 		if (!key) throw new Error('RESEND_API_KEY is not set, so no email can be sent')
 		const { error } = await new Resend(key).emails.send({
 			from: FROM_ADDRESS,
-			replyTo: REPLY_TO,
 			to: message.to,
 			subject: message.subject,
 			text: message.text,
