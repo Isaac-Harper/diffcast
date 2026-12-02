@@ -1,6 +1,7 @@
 import { verifyRegistrationResponse } from '@simplewebauthn/server'
 import type { RegistrationResponseJSON } from '@simplewebauthn/server'
 import { headers } from 'next/headers'
+import { trackServerEvent } from '@/lib/analytics-server'
 import { badJson, readJson, requestOrigin } from '@/lib/http'
 import { sessionListenerId } from '@/lib/listener-auth'
 import {
@@ -63,5 +64,6 @@ export async function POST(request: Request): Promise<Response> {
 		backedUp: credentialBackedUp,
 		label,
 	})
+	await trackServerEvent('passkey_added', { device: label }, request.headers)
 	return Response.json({ ok: true, id, label }, { headers: { 'cache-control': 'no-store' } })
 }

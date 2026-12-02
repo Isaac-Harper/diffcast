@@ -2,7 +2,9 @@
 
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Textarea } from '@ui-sdk/react/textarea'
-import { useActionState } from 'react'
+import { useActionState, useEffect, useRef } from 'react'
+import { trackEvent } from '@/lib/analytics-client'
+import type { ListenerSurface } from '@/lib/analytics-schema'
 import type { Listened, Useful } from '@/lib/episode-types'
 import { IDLE } from '@/lib/form-result'
 import { ChoiceGroup } from './choice-group'
@@ -57,6 +59,7 @@ export function FeedbackForm({
 	episodeId,
 	episodeDate,
 	current,
+	trackClientSurface,
 	borderless = false,
 }: {
 	action: SettingsAction
@@ -64,12 +67,34 @@ export function FeedbackForm({
 	episodeId: number
 	episodeDate: string
 	current: { listened: Listened; useful: Useful | null; note: string } | null
+	trackClientSurface?: ListenerSurface
 	borderless?: boolean
 }) {
 	const [result, formAction] = useActionState(action, IDLE)
+	const pendingPayload = useRef<{ listened: string; useful: string; has_note: boolean } | null>(
+		null
+	)
+
+	useEffect(() => {
+		if (!trackClientSurface || result.status !== 'saved' || !pendingPayload.current) return
+		const payload = pendingPayload.current
+		pendingPayload.current = null
+		trackEvent('episode_feedback_saved', { surface: trackClientSurface, ...payload })
+	}, [result, trackClientSurface])
+
+	function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+		if (!trackClientSurface) return
+		const data = new FormData(event.currentTarget)
+		const listened = String(data.get('listened') ?? 'unset')
+		const useful = String(data.get('useful') ?? 'unset')
+		const note = String(data.get('note') ?? '').trim()
+		pendingPayload.current = { listened, useful, has_note: note.length > 0 }
+	}
+
 	return (
 		<form
 			action={formAction}
+			onSubmit={handleSubmit}
 			className={borderless ? 'space-y-4' : 'space-y-4 border-t border-line pt-4'}
 		>
 			<HiddenFields fields={hidden} />

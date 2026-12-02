@@ -235,7 +235,7 @@ describe('start checkout', () => {
 				line_items: [{ price: 'price_standard', quantity: 1 }],
 				customer_email: 'new@example.com',
 				client_reference_id: '7',
-				metadata: { project: 'diffcast', signup_id: '7' },
+				metadata: { project: 'diffcast', signup_id: '7', returning: 'false' },
 				subscription_data: { metadata: { project: 'diffcast' } },
 				allow_promotion_codes: true,
 				success_url: 'https://diffcast.fm/welcome?session_id={CHECKOUT_SESSION_ID}',

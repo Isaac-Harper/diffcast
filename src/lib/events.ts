@@ -23,10 +23,33 @@ export function parseBrowserEvent(body: unknown): BrowserEventKind | null {
 		: null
 }
 
-const ANALYTICS_PATHS = new Set(['/', '/start', '/agents', '/privacy', '/terms', '/signin'])
+const ANALYTICS_PATHS = new Set([
+	'/',
+	'/start',
+	'/agents',
+	'/privacy',
+	'/terms',
+	'/signin',
+	'/signin/confirm',
+	'/welcome',
+	'/account',
+	'/oauth/authorize',
+])
+
+const LISTENER_TOKEN_PATH = /^\/l\/[^/]+$/
 
 export function publicAnalyticsUrl(url: string): string | null {
-	const parsed = new URL(url)
-	if (!ANALYTICS_PATHS.has(parsed.pathname)) return null
-	return `${parsed.origin}${parsed.pathname}`
+	let parsed: URL
+	try {
+		parsed = new URL(url)
+	} catch {
+		return null
+	}
+	if (ANALYTICS_PATHS.has(parsed.pathname)) {
+		return `${parsed.origin}${parsed.pathname}`
+	}
+	if (LISTENER_TOKEN_PATH.test(parsed.pathname)) {
+		return `${parsed.origin}/l/[token]`
+	}
+	return null
 }

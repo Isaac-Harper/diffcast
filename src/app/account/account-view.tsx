@@ -93,6 +93,7 @@ export function AccountView({
 			audioUrls={audioUrls}
 			feedbackByEpisode={feedbackByEpisode}
 			feedbackAction={submitAccountFeedback}
+			surface="account"
 			emptyMessage="No episodes yet. Your first personalized episode arrives by 6:00 AM on your next scheduled day."
 		/>
 	)
@@ -149,7 +150,7 @@ export function AccountView({
 						</Link>
 					</p>
 				</div>
-				<AgentSetup origin={origin} />
+				<AgentSetup origin={origin} surface="account" />
 			</section>
 		</div>
 	)
@@ -278,6 +279,7 @@ export function AccountView({
 				label="Account sections"
 				defaultTab="episodes"
 				episodeTabId="episodes"
+				surface="account"
 				tabs={[
 					{ id: 'episodes', label: 'Episodes', content: episodesPanel },
 					{ id: 'interests', label: 'Interests', content: interestsPanel },

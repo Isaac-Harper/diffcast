@@ -1,15 +1,18 @@
 import type { Segment } from '@shared/contract'
 import { Button } from '@ui-sdk/react/button'
+import { sourceHost } from '@/lib/analytics-schema'
 import { formatClock } from './audio-player'
 
 export function SegmentList({
 	segments,
 	activeIndex = -1,
 	onSeek,
+	onSourceClick,
 }: {
 	segments: Segment[]
 	activeIndex?: number
-	onSeek?: (seconds: number) => void
+	onSeek?: (seconds: number, kind?: string) => void
+	onSourceClick?: (host: string) => void
 }) {
 	return (
 		<ol className="divide-y divide-line border-b border-line">
@@ -27,7 +30,7 @@ export function SegmentList({
 										type="button"
 										data-size="xs"
 										data-variant="quiet"
-										onClick={() => onSeek?.(start)}
+										onClick={() => onSeek?.(start, segment.kind)}
 										aria-label={`Jump to ${segment.heading} at ${formatClock(start)}`}
 										className={`px-0! font-mono text-xs tabular-nums ${
 											isActive ? 'font-semibold! text-add!' : 'text-muted! hover:text-fg!'
@@ -47,7 +50,7 @@ export function SegmentList({
 									<Button
 										type="button"
 										data-row=""
-										onClick={() => onSeek?.(start)}
+										onClick={() => onSeek?.(start, segment.kind)}
 										className={`w-full! justify-start! text-left text-pretty ${
 											isActive
 												? 'text-base font-semibold tracking-[-0.02em] text-fg sm:text-[1.0625rem]'
@@ -83,6 +86,11 @@ export function SegmentList({
 													href={source.url}
 													target="_blank"
 													rel="noopener noreferrer"
+													onClick={() => {
+														if (!onSourceClick) return
+														const host = sourceHost(source.url)
+														if (host) onSourceClick(host)
+													}}
 													className="break-words underline decoration-line underline-offset-3 hover:text-fg hover:decoration-fg"
 												>
 													{source.title}

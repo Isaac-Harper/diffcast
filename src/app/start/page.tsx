@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
+import { TrackOnMount } from '@/app/components/browser-events'
 import { CONTAINER, ROW, SiteFooter, SiteHeader } from '@/app/components/site-chrome'
 import { COMMON_TIME_ZONES } from '@/lib/time'
 import { StartForm } from './start-form'
@@ -19,9 +20,12 @@ async function CanceledNote({
 	const { canceled } = await searchParams
 	if (canceled !== '1') return null
 	return (
-		<p role="status" className="card mt-6 border-warn-line bg-warn-soft text-sm">
-			Checkout canceled. Nothing was charged.
-		</p>
+		<>
+			<TrackOnMount event="checkout_canceled" />
+			<p role="status" className="card mt-6 border-warn-line bg-warn-soft text-sm">
+				Checkout canceled. Nothing was charged.
+			</p>
+		</>
 	)
 }
 

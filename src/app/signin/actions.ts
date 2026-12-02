@@ -2,6 +2,7 @@
 
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { trackServerEvent } from '@/lib/analytics-server'
 import { requestOrigin } from '@/lib/http'
 import {
 	endListenerSession,
@@ -51,6 +52,7 @@ export async function requestSignIn(
 			form.get('next')
 		)
 	}
+	await trackServerEvent('signin_requested', { source: 'signin_page' })
 	return { status: 'saved', message: SIGN_IN_SENT, email }
 }
 
@@ -87,6 +89,7 @@ export async function verifySignInCode(
 		return { status: 'error', message: 'That code is invalid or expired.', email }
 	}
 	await startListenerSession(listener.id)
+	await trackServerEvent('signin_completed', { method: 'otp' })
 	redirect(await returnPathAfterSignIn(form.get('next')))
 }
 
@@ -109,5 +112,6 @@ export async function confirmSignIn(form: FormData): Promise<void> {
 
 export async function signOut(): Promise<void> {
 	await endListenerSession()
+	await trackServerEvent('signed_out', { scope: 'session' })
 	redirect('/signin?signed_out=1')
 }

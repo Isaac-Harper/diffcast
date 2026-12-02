@@ -13,11 +13,13 @@ import {
 import type { SliderValueChangeDetails } from '@ui-sdk/react/slider'
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import type { PlaybackMilestone } from '@/lib/analytics-schema'
 
 type Status = 'ready' | 'loading' | 'failed'
 
 const MESSAGE: Record<Status, string> = { ready: '', loading: 'Loading', failed: 'Could not play' }
 const SPEEDS = [1, 1.25, 1.5, 2] as const
+const MILESTONES: readonly PlaybackMilestone[] = [25, 50, 75, 100]
 
 export function formatClock(seconds: number): string {
 	const whole = Math.max(0, Math.floor(seconds))
@@ -48,6 +50,9 @@ export function AudioPlayer({
 	segments = [],
 	waveform = null,
 	onFirstPlay,
+	onMilestone,
+	onSpeedChange,
+	onScrub,
 	onTimeChange,
 	seekTarget = null,
 	actions,
@@ -59,6 +64,9 @@ export function AudioPlayer({
 	segments?: readonly TimedChapter[]
 	waveform?: readonly number[] | null
 	onFirstPlay?: () => void
+	onMilestone?: (milestone: PlaybackMilestone) => void
+	onSpeedChange?: (speed: number) => void
+	onScrub?: (method: 'loupe' | 'slider' | 'skip') => void
 	onTimeChange?: (seconds: number) => void
 	seekTarget?: { seconds: number; key: number } | null
 	actions?: ReactNode
@@ -69,6 +77,8 @@ export function AudioPlayer({
 	const canvasRef = useRef<HTMLCanvasElement>(null)
 	const loupeRef = useRef<HTMLDivElement>(null)
 	const playRecorded = useRef(false)
+	const milestonesRecorded = useRef<Set<PlaybackMilestone>>(new Set())
+	const scrubsRecorded = useRef<Set<'loupe' | 'slider' | 'skip'>>(new Set())
 	const dragging = useRef(false)
 	const pendingSeek = useRef<number | null>(null)
 	const decodedSrc = useRef<string | null>(null)
@@ -138,7 +148,25 @@ export function AudioPlayer({
 		else element().currentTime = clamped
 	}
 
+	function recordScrub(method: 'loupe' | 'slider' | 'skip') {
+		if (scrubsRecorded.current.has(method)) return
+		scrubsRecorded.current.add(method)
+		onScrub?.(method)
+	}
+
+	function checkMilestones(seconds: number) {
+		if (!onMilestone || total <= 0) return
+		const percent = (seconds / total) * 100
+		for (const milestone of MILESTONES) {
+			if (percent >= milestone && !milestonesRecorded.current.has(milestone)) {
+				milestonesRecorded.current.add(milestone)
+				onMilestone(milestone)
+			}
+		}
+	}
+
 	function skip(delta: number) {
+		recordScrub('skip')
 		seek(position + delta)
 	}
 
@@ -147,6 +175,7 @@ export function AudioPlayer({
 		const nextSpeed = SPEEDS[nextIndex] ?? 1
 		setSpeedIndex(nextIndex)
 		if (audio.current) audio.current.playbackRate = nextSpeed
+		onSpeedChange?.(nextSpeed)
 	}
 
 	useEffect(() => {
@@ -329,6 +358,7 @@ export function AudioPlayer({
 
 	function commit(seconds: number) {
 		dragging.current = false
+		recordScrub('slider')
 		seek(seconds)
 	}
 
@@ -379,7 +409,12 @@ export function AudioPlayer({
 						const sec = Math.floor(event.currentTarget.currentTime)
 						setPosition(sec)
 						onTimeChange?.(sec)
+						checkMilestones(sec)
 					}
+				}}
+				onEnded={() => {
+					setPlaying(false)
+					checkMilestones(total)
 				}}
 			/>
 
@@ -402,6 +437,7 @@ export function AudioPlayer({
 					seek(Math.round(fraction * total))
 				}}
 				onPointerUp={() => {
+					if (dragging.current) recordScrub('loupe')
 					dragging.current = false
 				}}
 			>

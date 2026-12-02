@@ -1,10 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState } from 'react'
+import { useActionState, useEffect, useRef } from 'react'
 import { FeedLinks } from '@/app/components/feed-links'
 import { FormStatus } from '@/app/components/form-status'
 import { SubmitButton } from '@/app/components/submit-button'
+import { trackEvent } from '@/lib/analytics-client'
 import { revealWelcomeLinks } from './actions'
 import type { WelcomeResult } from './actions'
 
@@ -12,10 +13,19 @@ export function WelcomeLinks({ sessionId }: { sessionId: string }) {
 	const [result, action] = useActionState<WelcomeResult, FormData>(revealWelcomeLinks, {
 		status: 'idle',
 	})
+	const revealed = useRef(false)
+
+	useEffect(() => {
+		if (result.status === 'issued' && !revealed.current) {
+			revealed.current = true
+			trackEvent('welcome_links_revealed')
+		}
+	}, [result.status])
+
 	if (result.status === 'issued') {
 		return (
 			<div className="space-y-4">
-				<FeedLinks feedUrl={result.feedUrl} pageUrl={result.pageUrl} />
+				<FeedLinks feedUrl={result.feedUrl} pageUrl={result.pageUrl} surface="welcome" />
 				<Link
 					href="/account"
 					data-slot="button"

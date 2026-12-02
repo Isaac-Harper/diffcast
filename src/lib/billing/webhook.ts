@@ -1,4 +1,5 @@
 import type Stripe from 'stripe'
+import { trackServerEvent } from '../analytics-server'
 import { currentMailer } from '../email/resend-mailer'
 import { subscriptionEndedEmail, welcomeEmail } from '../email/templates'
 import { feedUrl, hashFeedToken, listenerPageUrl, newFeedToken } from '../feed-tokens'
@@ -56,7 +57,8 @@ async function retrieveSubscription(id: string): Promise<SubscriptionState> {
 
 async function completeCheckout(
 	session: Stripe.Checkout.Session,
-	origin: string
+	origin: string,
+	requestHeaders?: Headers
 ): Promise<EventOutcome> {
 	if (session.metadata?.['project'] !== PROJECT_METADATA.project) return 'ignored'
 	if (session.mode !== 'subscription' || !PAID.has(session.payment_status)) return 'ignored'
@@ -107,10 +109,22 @@ async function completeCheckout(
 		throw error
 	}
 	await markSignupCompleted(signup.id)
+	await trackServerEvent(
+		'subscription_paid',
+		{
+			returning_customer: session.metadata?.['returning'] === 'true',
+			days_count: signup.days.length,
+			has_stack: stack.dependencies.length > 0,
+		},
+		requestHeaders
+	)
 	return 'handled'
 }
 
-async function refreshSubscription(subscriptionId: string): Promise<EventOutcome> {
+async function refreshSubscription(
+	subscriptionId: string,
+	requestHeaders?: Headers
+): Promise<EventOutcome> {
 	if ((await listenerForSubscription(subscriptionId)) === null) return 'ignored'
 	const change = await syncSubscription(await retrieveSubscription(subscriptionId))
 	if (!change) return 'ignored'
@@ -119,7 +133,10 @@ async function refreshSubscription(subscriptionId: string): Promise<EventOutcome
 		await clearEndedEmailSent(change.listenerId)
 		return 'handled'
 	}
-	if (change.serviceEnded) await recordEvent('cancel')
+	if (change.serviceEnded) {
+		await recordEvent('cancel')
+		await trackServerEvent('subscription_ended', requestHeaders)
+	}
 	const shouldEmail =
 		change.email !== null &&
 		!change.comped &&
@@ -137,19 +154,22 @@ function invoiceSubscription(invoice: Stripe.Invoice): string | null {
 
 export async function handleStripeEvent(
 	event: Stripe.Event,
-	origin: string
+	origin: string,
+	requestHeaders?: Headers
 ): Promise<EventOutcome> {
 	switch (event.type) {
 		case 'checkout.session.completed':
 		case 'checkout.session.async_payment_succeeded':
-			return completeCheckout(event.data.object, origin)
+			return completeCheckout(event.data.object, origin, requestHeaders)
 		case 'customer.subscription.created':
 		case 'customer.subscription.updated':
 		case 'customer.subscription.deleted':
-			return refreshSubscription(event.data.object.id)
+			return refreshSubscription(event.data.object.id, requestHeaders)
 		case 'invoice.paid': {
 			const subscriptionId = invoiceSubscription(event.data.object)
-			return subscriptionId === null ? 'ignored' : refreshSubscription(subscriptionId)
+			return subscriptionId === null
+				? 'ignored'
+				: refreshSubscription(subscriptionId, requestHeaders)
 		}
 		default:
 			return 'ignored'

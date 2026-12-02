@@ -2,10 +2,9 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { SiteFooter, SiteHeader } from '@/app/components/site-chrome'
-import { SubmitButton } from '@/app/components/submit-button'
 import { isLoginToken } from '@/lib/listener-session'
 import { safeReturnPath } from '@/lib/return-path'
-import { confirmSignIn } from '../actions'
+import { ConfirmSignInSubmit } from './confirm-form'
 
 export const metadata: Metadata = {
 	title: 'Sign in',
@@ -39,15 +38,7 @@ async function ConfirmForm({
 			</div>
 		)
 	}
-	return (
-		<form action={confirmSignIn} className="mt-8">
-			<input type="hidden" name="token" value={raw} />
-			{next && <input type="hidden" name="next" value={next} />}
-			<SubmitButton variant="solid" size="lg">
-				Sign in to Diffcast
-			</SubmitButton>
-		</form>
-	)
+	return <ConfirmSignInSubmit token={raw} next={next} />
 }
 
 export default function ConfirmSignInPage({ searchParams }: PageProps<'/signin/confirm'>) {

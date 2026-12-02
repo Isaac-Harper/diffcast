@@ -21,7 +21,7 @@ export async function POST(request: Request): Promise<Response> {
 		return Response.json({ received: true, duplicate: true })
 	}
 	try {
-		const outcome = await handleStripeEvent(event, requestOrigin(request.headers))
+		const outcome = await handleStripeEvent(event, requestOrigin(request.headers), request.headers)
 		return Response.json({ received: true, outcome })
 	} catch (error) {
 		await forgetStripeEvent(event.id)

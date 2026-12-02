@@ -65,12 +65,19 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 			feedbackByEpisode={feedbackByEpisode}
 			feedbackAction={submitFeedback}
 			feedbackHidden={{ token }}
+			surface="listener_page"
 			emptyMessage="No episodes yet. Add your private feed in Settings to a podcast app and the first episode downloads on its own."
 		/>
 	)
 
 	const interestsPanel = (
-		<InterestsForm action={saveMyInterests} hidden={{ token }} interests={interests} compact />
+		<InterestsForm
+			action={saveMyInterests}
+			hidden={{ token }}
+			interests={interests}
+			trackClientSurface="listener_page"
+			compact
+		/>
 	)
 
 	const settingsPanel = (
@@ -79,7 +86,13 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 				<h2 id="days-heading" className="text-base font-semibold">
 					Delivery days
 				</h2>
-				<DaysForm action={saveMyDays} hidden={{ token }} days={listener.days} hideLabel />
+				<DaysForm
+					action={saveMyDays}
+					hidden={{ token }}
+					days={listener.days}
+					trackClientSurface="listener_page"
+					hideLabel
+				/>
 			</section>
 
 			<Separator decorative />
@@ -90,7 +103,11 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 				</h2>
 				<div className="flex items-center gap-2">
 					<code className="code-chip">{feed}</code>
-					<CopyButton value={feed} label="feed URL" />
+					<CopyButton
+						value={feed}
+						label="feed URL"
+						trackFeedCopy={{ surface: 'listener_page', linkType: 'feed' }}
+					/>
 				</div>
 				<p className="text-pretty text-muted">
 					Apple Podcasts: Library, •••, Follow a Show by URL. Overcast: +, Add URL. Keep this link
@@ -111,7 +128,11 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 
 			<section aria-labelledby="send-feedback-heading">
 				<CollapsibleSection trigger="Send feedback to Diffcast" triggerId="send-feedback-heading">
-					<ProductFeedbackForm action={sendMyFeedback} hidden={{ token }} />
+					<ProductFeedbackForm
+						action={sendMyFeedback}
+						hidden={{ token }}
+						trackClientSurface="listener_page"
+					/>
 				</CollapsibleSection>
 			</section>
 		</div>
@@ -133,6 +154,7 @@ async function ListenerView({ params }: { params: Promise<{ token: string }> }) 
 				label="Listener sections"
 				defaultTab="episodes"
 				episodeTabId="episodes"
+				surface="listener_page"
 				tabs={[
 					{ id: 'episodes', label: 'Episodes', content: episodesPanel },
 					{ id: 'interests', label: 'Interests', content: interestsPanel },

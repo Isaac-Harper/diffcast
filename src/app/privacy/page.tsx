@@ -48,7 +48,7 @@ const SECTIONS = [
 			'Diffcast has not verified how long those providers retain what they process, so it makes no promise about it. This is why private names are kept out of scripts.',
 			'Payments are handled by Stripe. Stripe holds your name, email, card or other payment details, billing address and your invoice and payment history, under its own privacy policy. Diffcast sees only the references listed above and the amounts charged.',
 			'Email is sent through Resend, which receives your email address and the message: your welcome email, sign in links and subscription notices.',
-			'Visits to the public pages are counted with Vercel Web Analytics, which uses no cookies and identifies no one. It sees the page address and basic device and browser details; pages with a private link, your account and sign in links are never sent to it.',
+			'Visits and anonymous product interactions (such as sample playback, checkout steps, sign in method, playback controls, settings saves and agent connections) are counted with Vercel Web Analytics, which uses no cookies and identifies no one. Query strings, private feed tokens, sign in tokens and checkout session ids are stripped or replaced before anything is sent, and emails, interests, notes and episode contents are never included.',
 		],
 	},
 	{
@@ -75,7 +75,7 @@ export default function PrivacyPage() {
 				tabIndex={-1}
 				className="mx-auto w-full max-w-2xl px-5 py-14 outline-none sm:px-8 sm:py-20"
 			>
-				<p className="font-mono text-sm text-muted">Last updated December 1, 2026</p>
+				<p className="font-mono text-sm text-muted">Last updated December 2, 2026</p>
 				<h1 className="mt-3 text-title font-semibold text-balance">Privacy</h1>
 				<p className="mt-5 text-lg leading-8 text-pretty text-muted">
 					The short version: Diffcast keeps your email, your interests, the stack you provide and

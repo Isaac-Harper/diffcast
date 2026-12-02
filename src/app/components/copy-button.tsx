@@ -2,14 +2,20 @@
 
 import { Button } from '@ui-sdk/react/button'
 import { useState } from 'react'
+import { trackEvent } from '@/lib/analytics-client'
+import type { ListenerSurface } from '@/lib/analytics-schema'
 
 export function CopyButton({
 	value,
 	label,
+	onCopy,
+	trackFeedCopy,
 	className = '',
 }: {
 	value: string
 	label: string
+	onCopy?: () => void
+	trackFeedCopy?: { surface: 'welcome' | ListenerSurface; linkType: 'feed' | 'episodes_page' }
 	className?: string
 }) {
 	const [copied, setCopied] = useState(false)
@@ -17,6 +23,13 @@ export function CopyButton({
 	async function copy() {
 		await navigator.clipboard.writeText(value)
 		setCopied(true)
+		onCopy?.()
+		if (trackFeedCopy) {
+			trackEvent('feed_url_copied', {
+				surface: trackFeedCopy.surface,
+				link_type: trackFeedCopy.linkType,
+			})
+		}
 		setTimeout(() => setCopied(false), 1500)
 	}
 

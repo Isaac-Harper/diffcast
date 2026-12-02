@@ -1,3 +1,5 @@
+'use client'
+
 import {
 	Accordion,
 	AccordionHeader,
@@ -7,6 +9,8 @@ import {
 } from '@ui-sdk/react/accordion'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { useRef } from 'react'
+import { trackEvent } from '@/lib/analytics-client'
 import { CONTAINER, ROW } from '../components/site-chrome'
 
 const QUESTIONS: { id: string; question: string; answer: ReactNode }[] = [
@@ -54,13 +58,24 @@ const QUESTIONS: { id: string; question: string; answer: ReactNode }[] = [
 ]
 
 export function Faq() {
+	const openRef = useRef<Set<string>>(new Set())
+
+	function handleValueChange(next: string[]) {
+		for (const id of next) {
+			if (!openRef.current.has(id)) {
+				trackEvent('faq_opened', { question: id })
+			}
+		}
+		openRef.current = new Set(next)
+	}
+
 	return (
 		<section id="faq" className="border-t border-line">
 			<div className={`${CONTAINER} ${ROW} py-14 sm:py-20`}>
 				<h2 className="self-start text-2xl font-semibold tracking-tight lg:sticky lg:top-8">
 					Questions
 				</h2>
-				<Accordion hiddenUntilFound className="-mt-3">
+				<Accordion hiddenUntilFound className="-mt-3" onValueChange={handleValueChange}>
 					{QUESTIONS.map((item) => (
 						<AccordionItem key={item.id} value={item.id}>
 							<AccordionHeader>

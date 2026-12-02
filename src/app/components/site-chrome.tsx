@@ -2,6 +2,7 @@ import { Button } from '@ui-sdk/react/button'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { CONTACT_EMAIL } from '@/lib/site'
+import { TrackedLink } from './browser-events'
 import { Wordmark } from './wordmark'
 
 export const CONTAINER = 'mx-auto w-full max-w-6xl px-5 sm:px-8'
@@ -39,12 +40,19 @@ export function SiteHeader({
 					(showSignIn || showStart) && (
 						<div className="ml-auto flex items-center gap-5">
 							{showSignIn && (
-								<Link href="/signin" className="text-sm text-muted no-underline hover:text-fg">
+								<TrackedLink
+									location="header"
+									href="/signin"
+									className="text-sm text-muted no-underline hover:text-fg"
+								>
 									Sign in
-								</Link>
+								</TrackedLink>
 							)}
 							{showStart && (
-								<Button data-variant="solid" render={<Link href="/start" />}>
+								<Button
+									data-variant="solid"
+									render={<TrackedLink location="header" href="/start" />}
+								>
 									Start
 								</Button>
 							)}
@@ -65,18 +73,26 @@ export function SiteFooter() {
 				<Wordmark className="text-xl" />
 				<div className="flex flex-wrap items-center gap-x-6 gap-y-2">
 					<nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
-						<Link href="/agents" className="text-muted no-underline hover:text-fg">
+						<TrackedLink
+							location="footer"
+							href="/agents"
+							className="text-muted no-underline hover:text-fg"
+						>
 							Agents
-						</Link>
+						</TrackedLink>
 						<Link href="/terms" className="text-muted no-underline hover:text-fg">
 							Terms
 						</Link>
 						<Link href="/privacy" className="text-muted no-underline hover:text-fg">
 							Privacy
 						</Link>
-						<Link href="/signin" className="text-muted no-underline hover:text-fg">
+						<TrackedLink
+							location="footer"
+							href="/signin"
+							className="text-muted no-underline hover:text-fg"
+						>
 							Sign in
-						</Link>
+						</TrackedLink>
 						<a href={`mailto:${CONTACT_EMAIL}`} className="text-muted no-underline hover:text-fg">
 							Feedback
 						</a>

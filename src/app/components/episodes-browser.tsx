@@ -4,6 +4,8 @@ import { Button } from '@ui-sdk/react/button'
 import { Collapsible, CollapsiblePanel } from '@ui-sdk/react/collapsible'
 import { Popover, PopoverContent, PopoverTrigger } from '@ui-sdk/react/popover'
 import { useRef, useState, useSyncExternalStore } from 'react'
+import { trackEvent } from '@/lib/analytics-client'
+import type { ListenerSurface } from '@/lib/analytics-schema'
 import type { FeedEpisode, Listened, Useful } from '@/lib/episode-types'
 import { formatDate, formatMinutes } from '@/lib/format'
 import { FeedbackForm } from './episode-feedback-form'
@@ -44,6 +46,7 @@ export function EpisodesBrowser({
 	feedbackByEpisode,
 	feedbackAction,
 	feedbackHidden = {},
+	surface = 'account',
 	emptyMessage,
 }: {
 	episodes: readonly FeedEpisode[]
@@ -51,6 +54,7 @@ export function EpisodesBrowser({
 	feedbackByEpisode: Readonly<Record<number, EpisodeFeedbackSnapshot>>
 	feedbackAction: SettingsAction
 	feedbackHidden?: Readonly<Record<string, string>>
+	surface?: ListenerSurface
 	emptyMessage: string
 }) {
 	const hash = useSyncExternalStore(subscribeHash, getHash, getServerHash)
@@ -87,10 +91,13 @@ export function EpisodesBrowser({
 	const hasOlder = activeIndex < episodes.length - 1
 	const hasNewer = activeIndex > 0
 
-	function chooseEpisode(id: number) {
+	function chooseEpisode(id: number, method: 'older' | 'newer' | 'picker') {
 		setManual({ id, seenHash: hash })
 		setFeedbackState({ episodeId: id, open: false })
 		setPickerOpen(false)
+		if (id !== active.id) {
+			trackEvent('episode_switched', { surface, method })
+		}
 		if (typeof window !== 'undefined') {
 			window.history.replaceState(null, '', `#episode-${id}`)
 		}
@@ -128,6 +135,7 @@ export function EpisodesBrowser({
 					episodeId={active.id}
 					episodeDate={formatDate(active.published_on)}
 					current={activeFeedback}
+					trackClientSurface={surface === 'listener_page' ? 'listener_page' : undefined}
 					borderless
 				/>
 			</CollapsiblePanel>
@@ -147,7 +155,7 @@ export function EpisodesBrowser({
 								aria-label="Older episode"
 								onClick={() => {
 									const older = episodes[activeIndex + 1]
-									if (older) chooseEpisode(older.id)
+									if (older) chooseEpisode(older.id, 'older')
 								}}
 								className="h-7! w-7! p-0!"
 							>
@@ -186,7 +194,7 @@ export function EpisodesBrowser({
 														type="button"
 														data-row=""
 														aria-current={isCurrent ? 'true' : undefined}
-														onClick={() => chooseEpisode(episode.id)}
+														onClick={() => chooseEpisode(episode.id, 'picker')}
 														className={`grid! grid-cols-[4.5rem_1fr]! items-baseline gap-3 px-3.5! py-3 text-left ${
 															isCurrent
 																? 'bg-sunken shadow-[inset_2.5px_0_0_var(--add)]'
@@ -217,7 +225,7 @@ export function EpisodesBrowser({
 								aria-label="Newer episode"
 								onClick={() => {
 									const newer = episodes[activeIndex - 1]
-									if (newer) chooseEpisode(newer.id)
+									if (newer) chooseEpisode(newer.id, 'newer')
 								}}
 								className="h-7! w-7! p-0!"
 							>
@@ -246,6 +254,7 @@ export function EpisodesBrowser({
 				title={active.title}
 				segments={active.segments}
 				waveform={active.waveform}
+				surface={surface}
 				playerActions={feedbackButton}
 				afterPlayer={activeAudio ? feedbackPanel : undefined}
 			/>

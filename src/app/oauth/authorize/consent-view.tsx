@@ -1,5 +1,8 @@
+'use client'
+
 import { SubmitButton } from '@/app/components/submit-button'
 import { Wordmark } from '@/app/components/wordmark'
+import { trackEvent } from '@/lib/analytics-client'
 import type { AuthorizeRequest } from '@/lib/oauth/authorize-request'
 import { isAppOrLoopbackRedirect, redirectHost } from '@/lib/oauth/redirect-uris'
 
@@ -88,7 +91,15 @@ export function ConsentView({
 					allow this if you just started connecting an agent yourself.
 				</p>
 			)}
-			<form action={decide} className="flex flex-wrap items-center gap-3">
+			<form
+				action={decide}
+				onSubmit={(event) => {
+					const submitter = (event.nativeEvent as SubmitEvent).submitter
+					const value = submitter instanceof HTMLButtonElement ? submitter.value : undefined
+					trackEvent('agent_authorized', { decision: value === 'allow' ? 'allow' : 'deny' })
+				}}
+				className="flex flex-wrap items-center gap-3"
+			>
 				<input type="hidden" name="query" value={query} />
 				<SubmitButton variant="solid" size="lg" name="decision" value="allow">
 					Allow

@@ -126,7 +126,7 @@ export function NewFeedLink() {
 							Old links revoked. Update your podcast app with the new feed URL.
 						</p>
 					)}
-					<FeedLinks feedUrl={result.feedUrl} pageUrl={result.pageUrl} />
+					<FeedLinks feedUrl={result.feedUrl} pageUrl={result.pageUrl} surface="account" />
 				</>
 			)}
 		</div>

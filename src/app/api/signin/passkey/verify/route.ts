@@ -1,6 +1,7 @@
 import { verifyAuthenticationResponse } from '@simplewebauthn/server'
 import type { AuthenticationResponseJSON } from '@simplewebauthn/server'
 import { headers } from 'next/headers'
+import { trackServerEvent } from '@/lib/analytics-server'
 import { badJson, readJson, requestOrigin } from '@/lib/http'
 import { returnPathAfterSignIn, startListenerSession } from '@/lib/listener-auth'
 import { clientIp } from '@/lib/login-throttle'
@@ -66,6 +67,7 @@ export async function POST(request: Request): Promise<Response> {
 	}
 	await updatePasskeyUsage(passkey.id, verification.authenticationInfo.newCounter)
 	await startListenerSession(passkey.listenerId)
+	await trackServerEvent('signin_completed', { method: 'passkey' }, request.headers)
 	const redirectTo = await returnPathAfterSignIn(payload.next)
 	return Response.json({ ok: true, redirectTo }, { headers: { 'cache-control': 'no-store' } })
 }

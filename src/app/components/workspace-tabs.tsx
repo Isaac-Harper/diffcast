@@ -3,6 +3,8 @@
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import type { ReactNode } from 'react'
 import { useState, useSyncExternalStore } from 'react'
+import { trackEvent } from '@/lib/analytics-client'
+import type { ListenerSurface } from '@/lib/analytics-schema'
 
 export interface WorkspaceTab {
 	id: string
@@ -33,11 +35,13 @@ export function WorkspaceTabs({
 	tabs,
 	defaultTab,
 	episodeTabId,
+	surface,
 	label = 'Sections',
 }: {
 	tabs: readonly WorkspaceTab[]
 	defaultTab?: string
 	episodeTabId?: string
+	surface?: ListenerSurface
 	label?: string
 }) {
 	const fallback = defaultTab ?? tabs[0]?.id ?? ''
@@ -51,6 +55,9 @@ export function WorkspaceTabs({
 
 	function handleChange(next: string | null) {
 		if (!next) return
+		if (surface && next !== activeId) {
+			trackEvent('workspace_tab_changed', { surface, tab: next })
+		}
 		setManual({ tab: next, seenHash: hash })
 		if (typeof window !== 'undefined') {
 			window.history.replaceState(null, '', `#${next}`)

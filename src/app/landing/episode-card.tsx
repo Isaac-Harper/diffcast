@@ -3,6 +3,8 @@
 import { activeChapterIndex } from '@shared/waveform'
 import { Button } from '@ui-sdk/react/button'
 import { useCallback, useState } from 'react'
+import { trackEvent } from '@/lib/analytics-client'
+import { sourceHost } from '@/lib/analytics-schema'
 import { formatClock } from '../components/audio-player'
 import { COLUMNS } from '../components/site-chrome'
 import { SamplePlayer } from './sample-player'
@@ -32,8 +34,9 @@ export function EpisodeCard({ card }: { card: EpisodeCardData }) {
 	const [currentTime, setCurrentTime] = useState(0)
 	const playable = card.audioSrc !== null && card.audioSeconds !== null
 
-	const handleSeek = useCallback((seconds: number) => {
+	const handleSeek = useCallback((seconds: number, kind: string) => {
 		setSeekTarget((previous) => ({ seconds, key: (previous?.key ?? 0) + 1 }))
+		trackEvent('player_chapter_selected', { surface: 'sample', kind })
 	}, [])
 
 	const activeIdx = playable ? activeChapterIndex(card.notes, currentTime) : -1
@@ -79,7 +82,7 @@ export function EpisodeCard({ card }: { card: EpisodeCardData }) {
 											type="button"
 											data-size="xs"
 											data-variant="quiet"
-											onClick={() => handleSeek(start)}
+											onClick={() => handleSeek(start, note.kind)}
 											aria-label={`Jump to ${note.heading} at ${formatClock(start)}`}
 											className={`w-fit px-0! font-mono text-xs tabular-nums ${
 												isActive ? 'font-semibold! text-add!' : 'text-muted! hover:text-fg!'
@@ -101,7 +104,7 @@ export function EpisodeCard({ card }: { card: EpisodeCardData }) {
 										<Button
 											type="button"
 											data-row=""
-											onClick={() => handleSeek(start)}
+											onClick={() => handleSeek(start, note.kind)}
 											className={`justify-start! text-left leading-6 text-pretty ${
 												isActive ? 'font-semibold text-fg' : 'font-medium text-fg/85 hover:text-fg'
 											}`}
@@ -134,6 +137,12 @@ export function EpisodeCard({ card }: { card: EpisodeCardData }) {
 												<a
 													href={source.url}
 													rel="noreferrer"
+													onClick={() => {
+														const host = sourceHost(source.url!)
+														if (host) {
+															trackEvent('episode_source_clicked', { surface: 'sample', host })
+														}
+													}}
 													className="text-muted underline underline-offset-4 hover:text-fg"
 												>
 													{source.title}

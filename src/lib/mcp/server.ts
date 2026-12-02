@@ -1,4 +1,5 @@
 import type { CallToolResult, McpServer, ServerContext } from '@modelcontextprotocol/server'
+import { trackServerEvent } from '../analytics-server'
 import { diffcastAuth } from '../oauth/verify-access'
 import { isServed } from '../served'
 import { getListener } from '../store/listeners'
@@ -35,19 +36,25 @@ function refusal(message: string): CallToolResult {
 }
 
 async function run(
+	toolName: string,
 	ctx: ServerContext,
 	tool: (listenerId: number) => Promise<ToolOutput>
 ): Promise<CallToolResult> {
 	const { listenerId } = diffcastAuth(ctx.http?.authInfo)
 	const listener = await getListener(listenerId)
 	if (!listener || !isServed(listener)) {
+		await trackServerEvent('mcp_tool_called', { tool: toolName, ok: false })
 		return refusal('This Diffcast subscription is not active, so the agent connection is paused.')
 	}
 	try {
 		const output = await tool(listenerId)
+		await trackServerEvent('mcp_tool_called', { tool: toolName, ok: true })
 		return { content: [{ type: 'text', text: output.summary }], structuredContent: output.data }
 	} catch (error) {
-		if (error instanceof ToolRefusal) return refusal(error.message)
+		if (error instanceof ToolRefusal) {
+			await trackServerEvent('mcp_tool_called', { tool: toolName, ok: false })
+			return refusal(error.message)
+		}
 		throw error
 	}
 }
@@ -65,7 +72,7 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 			inputSchema: pushContextInput,
 			annotations: WRITES,
 		},
-		(input, ctx) => run(ctx, (listenerId) => pushContext(listenerId, input))
+		(input, ctx) => run('push_context', ctx, (listenerId) => pushContext(listenerId, input))
 	)
 	server.registerTool(
 		'list_context',
@@ -75,7 +82,7 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 			inputSchema: noInput,
 			annotations: READ_ONLY,
 		},
-		(_input, ctx) => run(ctx, (listenerId) => listContext(listenerId))
+		(_input, ctx) => run('list_context', ctx, (listenerId) => listContext(listenerId))
 	)
 	server.registerTool(
 		'clear_context',
@@ -85,7 +92,7 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 			inputSchema: clearContextInput,
 			annotations: { ...WRITES, destructiveHint: true },
 		},
-		(input, ctx) => run(ctx, (listenerId) => clearContext(listenerId, input))
+		(input, ctx) => run('clear_context', ctx, (listenerId) => clearContext(listenerId, input))
 	)
 	server.registerTool(
 		'get_interests',
@@ -96,7 +103,7 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 			inputSchema: noInput,
 			annotations: READ_ONLY,
 		},
-		(_input, ctx) => run(ctx, (listenerId) => getInterests(listenerId))
+		(_input, ctx) => run('get_interests', ctx, (listenerId) => getInterests(listenerId))
 	)
 	server.registerTool(
 		'set_interests',
@@ -107,7 +114,7 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 			inputSchema: setInterestsInput,
 			annotations: { ...WRITES, destructiveHint: true },
 		},
-		(input, ctx) => run(ctx, (listenerId) => setInterests(listenerId, input))
+		(input, ctx) => run('set_interests', ctx, (listenerId) => setInterests(listenerId, input))
 	)
 	server.registerTool(
 		'add_interest',
@@ -118,7 +125,7 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 			inputSchema: addInterestInput,
 			annotations: WRITES,
 		},
-		(input, ctx) => run(ctx, (listenerId) => addInterest(listenerId, input))
+		(input, ctx) => run('add_interest', ctx, (listenerId) => addInterest(listenerId, input))
 	)
 	server.registerTool(
 		'remove_interest',
@@ -128,7 +135,7 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 			inputSchema: removeInterestInput,
 			annotations: { ...WRITES, destructiveHint: true },
 		},
-		(input, ctx) => run(ctx, (listenerId) => removeInterest(listenerId, input))
+		(input, ctx) => run('remove_interest', ctx, (listenerId) => removeInterest(listenerId, input))
 	)
 	server.registerTool(
 		'get_schedule',
@@ -138,7 +145,7 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 			inputSchema: noInput,
 			annotations: READ_ONLY,
 		},
-		(_input, ctx) => run(ctx, (listenerId) => getSchedule(listenerId))
+		(_input, ctx) => run('get_schedule', ctx, (listenerId) => getSchedule(listenerId))
 	)
 	server.registerTool(
 		'set_days',
@@ -149,7 +156,7 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 			inputSchema: setDaysInput,
 			annotations: WRITES,
 		},
-		(input, ctx) => run(ctx, (listenerId) => setDays(listenerId, input))
+		(input, ctx) => run('set_days', ctx, (listenerId) => setDays(listenerId, input))
 	)
 	server.registerTool(
 		'get_latest_episode',
@@ -160,7 +167,8 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 			inputSchema: noInput,
 			annotations: READ_ONLY,
 		},
-		(_input, ctx) => run(ctx, (listenerId) => getLatestEpisode(listenerId, origin))
+		(_input, ctx) =>
+			run('get_latest_episode', ctx, (listenerId) => getLatestEpisode(listenerId, origin))
 	)
 	server.registerTool(
 		'list_episodes',
@@ -170,7 +178,8 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 			inputSchema: listEpisodesInput,
 			annotations: READ_ONLY,
 		},
-		(input, ctx) => run(ctx, (listenerId) => listEpisodes(listenerId, input, origin))
+		(input, ctx) =>
+			run('list_episodes', ctx, (listenerId) => listEpisodes(listenerId, input, origin))
 	)
 	server.registerTool(
 		'send_feedback',
@@ -181,6 +190,11 @@ export function registerDiffcastTools(server: McpServer, origin: string): void {
 			inputSchema: sendFeedbackInput,
 			annotations: WRITES,
 		},
-		(input, ctx) => run(ctx, (listenerId) => sendFeedback(listenerId, input))
+		(input, ctx) =>
+			run('send_feedback', ctx, async (listenerId) => {
+				const output = await sendFeedback(listenerId, input)
+				await trackServerEvent('product_feedback_sent', { surface: 'agent', kind: input.kind })
+				return output
+			})
 	)
 }
