@@ -1,4 +1,4 @@
-export const STANDARD_PRICE_USD = 25
+export const STANDARD_PRICE_USD = 29
 export const STRIPE_FEE_RATE = 0.029
 export const STRIPE_FEE_FIXED_USD = 0.3
 export const SMOKE_MODEL = 'smoke'

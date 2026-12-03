@@ -20,7 +20,7 @@ const SECTIONS = [
 	{
 		heading: 'The subscription',
 		paragraphs: [
-			'Diffcast is a monthly subscription at $25 a month. You are charged when you subscribe and again on the same day each month until you cancel. Payments are processed by Stripe.',
+			'Diffcast is a monthly subscription at $29 a month. You are charged when you subscribe and again on the same day each month until you cancel. Payments are processed by Stripe.',
 			'Each subscription is for one person. Your feed link is personal; sharing it is like sharing a password.',
 		],
 	},
@@ -65,7 +65,7 @@ export default function TermsPage() {
 				<p className="font-mono text-sm text-muted">Last updated November 30, 2026</p>
 				<h1 className="mt-3 text-title font-semibold text-balance">Terms</h1>
 				<p className="mt-5 text-lg leading-8 text-pretty text-muted">
-					The short version: $25 a month, cancel any time and keep listening until the end of the
+					The short version: $29 a month, cancel any time and keep listening until the end of the
 					month you paid for, a full refund if you ask within 7 days of your first charge.
 				</p>
 				{SECTIONS.map((section) => (

@@ -15,7 +15,7 @@ const LOOKUP_KEY = 'diffcast_standard_monthly'
 const PRODUCT = {
 	name: 'Diffcast',
 	description:
-		'A ten minute news podcast made every morning from whatever you follow. Every segment links its sources.',
+		'An eight minute news podcast made every morning from whatever you follow. Every segment links its sources.',
 }
 const METADATA = { project: 'diffcast' }
 const SITE = process.env.DIFFCAST_SITE_URL || 'https://diffcast.fm'
@@ -57,7 +57,7 @@ async function findOrCreatePrice() {
 	const price = await stripe.prices.create({
 		product: product.id,
 		currency: 'usd',
-		unit_amount: 2500,
+		unit_amount: 2900,
 		recurring: { interval: 'month' },
 		lookup_key: LOOKUP_KEY,
 		nickname: 'Standard monthly',

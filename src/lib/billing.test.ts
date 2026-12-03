@@ -146,10 +146,10 @@ describe('business report', () => {
 			maxCost7: 0.7,
 			episodeCost30: 60,
 		})
-		expect(report.mrr).toBe(75)
-		expect(report.revenue30).toBe(75)
-		expect(report.stripeFees30).toBe(3.08)
-		expect(report.margin30).toBe(11.92)
+		expect(report.mrr).toBe(87)
+		expect(report.revenue30).toBe(87)
+		expect(report.stripeFees30).toBe(3.42)
+		expect(report.margin30).toBe(23.58)
 	})
 })
 

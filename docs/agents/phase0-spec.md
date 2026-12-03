@@ -14,7 +14,7 @@ Speakers `host` (Mara) and `cohost` (Theo). Segment kinds: `news` (something hap
 
 Plain SQL migrations in `db/migrations/NNN_name.sql` applied by `db/migrate.mjs` (port the runner from `~/Development/cvzx/db/migrate.mjs`: a `schema_migrations` table keyed by full filename). One migration `001_phase0.sql`:
 
-- `listeners`: id, name, email (nullable), timezone (IANA, validated with `Intl.DateTimeFormat`), stack jsonb (array of `dependencySchema`), focus text (what they work on, in their words, max 2000), minutes int default 10, active bool default true, created_at.
+- `listeners`: id, name, email (nullable), timezone (IANA, validated with `Intl.DateTimeFormat`), stack jsonb (array of `dependencySchema`), focus text (what they work on, in their words, max 2000), minutes int default 8, active bool default true, created_at.
 - `feed_tokens`: id, listener_id fk, label, token_hash unique (SHA-256 hex of a 32 byte random hex token), created_at, revoked_at, last_fetched_at, last_user_agent (200 chars), fetch_count. Only the hash is stored; the token is shown once.
 - `episodes`: id, listener_id fk, published_on date, unique (listener_id, published_on), title, summary, story_count, segments jsonb, turns jsonb, metrics jsonb, audio_url, audio_bytes, duration_seconds, created_at, updated_at.
 - `downloads`: id, episode_id fk, feed_token_id fk, at, method (GET or HEAD), user_agent. One row per GET at most once per hour per episode per token; HEAD not recorded.

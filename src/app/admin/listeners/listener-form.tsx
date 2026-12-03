@@ -93,7 +93,7 @@ export function ListenerForm({
 						min={3}
 						max={20}
 						required
-						defaultValue={listener?.minutes ?? 10}
+						defaultValue={listener?.minutes ?? 8}
 					>
 						<NumberInputGroup>
 							<NumberInputDecrement aria-label="Decrease minutes" />

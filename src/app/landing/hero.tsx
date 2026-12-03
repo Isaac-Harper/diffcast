@@ -12,8 +12,8 @@ export function Hero() {
 				</h1>
 				<div className="space-y-6">
 					<p className="max-w-[32ch] text-xl leading-8 text-pretty">
-						A ten minute news podcast for developers, made every morning from whatever you follow,
-						tech or not.
+						An eight minute news podcast for developers, made every morning from whatever you
+						follow, tech or not.
 					</p>
 					<LandingCta />
 				</div>

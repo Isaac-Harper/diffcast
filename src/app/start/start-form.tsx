@@ -105,7 +105,7 @@ export function StartForm({ timeZones }: { timeZones: readonly string[] }) {
 					</p>
 				)}
 				<p className="text-sm text-muted">
-					$25 a month, charged today through Stripe. Cancel any time. Full refund within 7 days. By
+					$29 a month, charged today through Stripe. Cancel any time. Full refund within 7 days. By
 					continuing you agree to the{' '}
 					<Link href="/terms" className="text-fg">
 						terms

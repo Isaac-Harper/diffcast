@@ -8,7 +8,7 @@ import { StartForm } from './start-form'
 export const metadata: Metadata = {
 	title: 'Subscribe',
 	description:
-		'Subscribe to Diffcast, a daily news podcast made from what you follow. $25 a month.',
+		'Subscribe to Diffcast, a daily news podcast made from what you follow. $29 a month.',
 	alternates: { canonical: '/start' },
 }
 

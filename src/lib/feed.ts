@@ -8,7 +8,7 @@ export const FEED_EPISODES = 30
 export const PUBLISH_HOUR = 6
 
 const CHANNEL_DESCRIPTION =
-	'What changed since yesterday. A ten minute news podcast made every morning from whatever you follow. Every segment links its sources.'
+	'What changed since yesterday. An eight minute news podcast made every morning from whatever you follow. Every segment links its sources.'
 
 export interface WelcomeTrailer {
 	title: string
