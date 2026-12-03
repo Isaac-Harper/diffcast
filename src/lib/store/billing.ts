@@ -10,6 +10,7 @@ export interface SignupRow {
 	interests_text: string
 	stack_text: string
 	days: number[]
+	signup_ref: string | null
 	listener_id: number | null
 	completed_at: string | null
 }
@@ -43,9 +44,9 @@ export interface PaidListener {
 
 export async function createSignup(input: SignupInput): Promise<number> {
 	const rows = (await sql`
-		INSERT INTO signups (email, timezone, interests_text, stack_text, days)
+		INSERT INTO signups (email, timezone, interests_text, stack_text, days, signup_ref)
 		VALUES (${input.email}, ${input.timezone}, ${input.interestsText}, ${input.stackText},
-			${input.days}::smallint[])
+			${input.days}::smallint[], ${input.signupRef})
 		RETURNING id
 	`) as { id: number }[]
 	const row = rows[0]
@@ -62,7 +63,8 @@ export async function attachCheckoutSession(signupId: number, sessionId: string)
 
 export async function signupForSession(sessionId: string): Promise<SignupRow | null> {
 	const rows = (await sql`
-		SELECT id, email, timezone, interests_text, stack_text, days, listener_id, completed_at::text
+		SELECT id, email, timezone, interests_text, stack_text, days, signup_ref, listener_id,
+			completed_at::text
 		FROM signups WHERE stripe_checkout_session_id = ${sessionId}
 	`) as SignupRow[]
 	return rows[0] ?? null
@@ -77,16 +79,17 @@ export async function upsertPaidListener(input: {
 	replaceInterests?: boolean
 	stack: Dependency[]
 	days: number[]
+	signupRef: string | null
 	customerId: string
 	subscription: SubscriptionState
 }): Promise<PaidListener> {
 	const rows = (await sql`
 		WITH upserted AS (
-			INSERT INTO listeners (name, email, timezone, stack, days, stripe_customer_id,
+			INSERT INTO listeners (name, email, timezone, stack, days, signup_ref, stripe_customer_id,
 				stripe_subscription_id, subscription_status, current_period_end, cancel_at,
 				cancel_requested_at)
 			VALUES (${input.name}, ${input.email}, ${input.timezone}, ${JSON.stringify(input.stack)}::jsonb,
-				${input.days}::smallint[], ${input.customerId},
+				${input.days}::smallint[], ${input.signupRef}, ${input.customerId},
 				${input.subscription.subscriptionId}, ${input.subscription.status},
 				${isoOrNull(input.subscription.periodEnd)}::timestamptz,
 				${isoOrNull(input.subscription.cancelAt)}::timestamptz,
@@ -99,6 +102,7 @@ export async function upsertPaidListener(input: {
 					WHEN jsonb_array_length(EXCLUDED.stack) > 0 THEN EXCLUDED.stack
 					ELSE listeners.stack
 				END,
+				signup_ref = coalesce(listeners.signup_ref, EXCLUDED.signup_ref),
 				stripe_subscription_id = EXCLUDED.stripe_subscription_id,
 				subscription_status = EXCLUDED.subscription_status,
 				current_period_end = EXCLUDED.current_period_end,

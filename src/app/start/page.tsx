@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { TrackOnMount } from '@/app/components/browser-events'
 import { CONTAINER, ROW, SiteFooter, SiteHeader } from '@/app/components/site-chrome'
+import { parseSignupRef } from '@/lib/signup'
 import { COMMON_TIME_ZONES } from '@/lib/time'
 import { StartForm } from './start-form'
 
@@ -29,6 +30,16 @@ async function CanceledNote({
 	)
 }
 
+async function SignupRefField({
+	searchParams,
+}: {
+	searchParams: PageProps<'/start'>['searchParams']
+}) {
+	const signupRef = parseSignupRef((await searchParams)['ref'])
+	if (signupRef === null) return null
+	return <input type="hidden" name="ref" value={signupRef} />
+}
+
 export default function StartPage({ searchParams }: PageProps<'/start'>) {
 	return (
 		<>
@@ -54,7 +65,11 @@ export default function StartPage({ searchParams }: PageProps<'/start'>) {
 					</Suspense>
 				</div>
 				<div className="rounded-card border border-line bg-surface p-6 sm:p-8">
-					<StartForm timeZones={COMMON_TIME_ZONES} />
+					<StartForm timeZones={COMMON_TIME_ZONES}>
+						<Suspense>
+							<SignupRefField searchParams={searchParams} />
+						</Suspense>
+					</StartForm>
 				</div>
 			</main>
 			<SiteFooter />

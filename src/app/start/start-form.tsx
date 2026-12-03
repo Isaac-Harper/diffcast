@@ -5,6 +5,7 @@ import { Input } from '@ui-sdk/react/input'
 import { Textarea } from '@ui-sdk/react/textarea'
 import Link from 'next/link'
 import { useActionState, useState, useSyncExternalStore } from 'react'
+import type { ReactNode } from 'react'
 import { DaysField } from '@/app/components/days-field'
 import { FormStatus } from '@/app/components/form-status'
 import { SubmitButton } from '@/app/components/submit-button'
@@ -23,7 +24,13 @@ function browserTimeZone(): string {
 	return Intl.DateTimeFormat().resolvedOptions().timeZone
 }
 
-export function StartForm({ timeZones }: { timeZones: readonly string[] }) {
+export function StartForm({
+	timeZones,
+	children,
+}: {
+	timeZones: readonly string[]
+	children?: ReactNode
+}) {
 	const [result, action] = useActionState(startCheckout, IDLE)
 	const detectedZone = useSyncExternalStore(subscribeNever, browserTimeZone, () => '')
 	const [zone, setZone] = useState<string | null>(null)
@@ -89,6 +96,7 @@ export function StartForm({ timeZones }: { timeZones: readonly string[] }) {
 					<input type="text" name="website" tabIndex={-1} autoComplete="off" />
 				</label>
 			</div>
+			{children}
 			<div className="space-y-3">
 				<div className="flex flex-wrap items-center gap-4">
 					<SubmitButton variant="solid" size="lg">

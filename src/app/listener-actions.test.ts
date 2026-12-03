@@ -246,6 +246,28 @@ describe('start checkout', () => {
 		expect(state.recorded).toEqual(['signup_start', 'checkout_start'])
 	})
 
+	it('stores a valid ref with the signup and ignores any other value', async () => {
+		const refs = ['cold-dec', 'Cold-Dec', 'a b', 'x'.repeat(41), '', 'share-2026']
+		for (const ref of refs) {
+			signupAttempts.clear()
+			await expect(startCheckout(IDLE, form({ ...valid, ref }))).rejects.toMatchObject({
+				digest: expect.stringMatching(/^NEXT_REDIRECT;/),
+			})
+		}
+		await expect(startCheckout(IDLE, form(valid))).rejects.toMatchObject({
+			digest: expect.stringMatching(/^NEXT_REDIRECT;/),
+		})
+		expect(state.signups.map((signup) => (signup as { signupRef: unknown }).signupRef)).toEqual([
+			'cold-dec',
+			null,
+			null,
+			null,
+			null,
+			'share-2026',
+			null,
+		])
+	})
+
 	it('sends an existing subscriber to sign in instead of a second checkout', async () => {
 		const result = await startCheckout(IDLE, form({ ...valid, email: 'ANA@example.com' }))
 		expect(result.status).toBe('existing')

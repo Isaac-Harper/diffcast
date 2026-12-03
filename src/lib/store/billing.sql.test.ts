@@ -112,13 +112,19 @@ describe('subscription sync', () => {
 	})
 })
 
-async function signup(email: string, interestsText: string, sessionId: string): Promise<number> {
+async function signup(
+	email: string,
+	interestsText: string,
+	sessionId: string,
+	signupRef: string | null = null
+): Promise<number> {
 	const id = await createSignup({
 		email,
 		timezone: 'Europe/Berlin',
 		interestsText,
 		stackText: '',
 		days: [1, 3, 5],
+		signupRef,
 	})
 	await attachCheckoutSession(id, sessionId)
 	return id
@@ -136,6 +142,7 @@ describe('paid listener upsert', () => {
 			interests: ['Rust', 'Open source'],
 			stack: [],
 			days: [1, 3, 5],
+			signupRef: null,
 			customerId: 'cus_a',
 			subscription: state('sub_a', {}),
 		})
@@ -157,6 +164,7 @@ describe('paid listener upsert', () => {
 			interests: ['Databases'],
 			stack: [],
 			days: [6],
+			signupRef: null,
 			customerId: 'cus_b',
 			subscription: state('sub_b1', {}),
 		})
@@ -175,6 +183,7 @@ describe('paid listener upsert', () => {
 			interests: ['Security and privacy'],
 			stack: [],
 			days: [1],
+			signupRef: null,
 			customerId: 'cus_b',
 			subscription: state('sub_b2', {}),
 		})
@@ -183,5 +192,38 @@ describe('paid listener upsert', () => {
 			'Databases',
 		])
 		expect(await latestEpisodeDate(original.id)).toBe('2026-11-14')
+	})
+
+	it('stores the signup ref on the signup and the new listener, and keeps the first ref on return', async () => {
+		const first = await signup('cy@example.com', '', 'cs_test_c1', 'cold-dec')
+		expect((await signupForSession('cs_test_c1'))?.signup_ref).toBe('cold-dec')
+		const listener = await upsertPaidListener({
+			signupId: first,
+			name: 'Cy',
+			email: 'cy@example.com',
+			timezone: 'Europe/Berlin',
+			interests: [],
+			stack: [],
+			days: [1, 3, 5],
+			signupRef: 'cold-dec',
+			customerId: 'cus_c',
+			subscription: state('sub_c1', {}),
+		})
+		expect((await getListener(listener.id))?.signup_ref).toBe('cold-dec')
+		const second = await signup('cy@example.com', '', 'cs_test_c2', 'share')
+		await upsertPaidListener({
+			signupId: second,
+			name: 'Cy',
+			email: 'cy@example.com',
+			timezone: 'Europe/Berlin',
+			interests: [],
+			stack: [],
+			days: [1, 3, 5],
+			signupRef: 'share',
+			customerId: 'cus_c',
+			subscription: state('sub_c2', {}),
+		})
+		expect((await getListener(listener.id))?.signup_ref).toBe('cold-dec')
+		await expect(signup('cy@example.com', '', 'cs_test_c3', 'Not Valid')).rejects.toThrow()
 	})
 })

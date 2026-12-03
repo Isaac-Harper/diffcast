@@ -81,6 +81,7 @@ async function completeCheckout(
 		replaceInterests: signup.interests_text.trim().length > 0,
 		stack: stack.dependencies,
 		days: signup.days,
+		signupRef: signup.signup_ref,
 		customerId,
 		subscription: await retrieveSubscription(subscriptionId),
 	})

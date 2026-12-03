@@ -1,5 +1,6 @@
+import { Fragment } from 'react'
 import { formatUsd } from '@/lib/format'
-import type { BusinessReport } from '@/lib/business'
+import type { BusinessReport, RefSignups } from '@/lib/business'
 
 function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
 	return (
@@ -11,7 +12,13 @@ function Stat({ label, value, detail }: { label: string; value: string; detail?:
 	)
 }
 
-export function BusinessView({ report }: { report: BusinessReport }) {
+export function BusinessView({
+	report,
+	refs,
+}: {
+	report: BusinessReport
+	refs: readonly RefSignups[]
+}) {
 	return (
 		<div className="space-y-6">
 			<header>
@@ -54,6 +61,27 @@ export function BusinessView({ report }: { report: BusinessReport }) {
 					detail={`Paying ${formatUsd(report.payingEpisodeCost30)} · Stripe ${formatUsd(report.stripeFees30)} · Margin ${formatUsd(report.margin30)}`}
 				/>
 			</div>
+
+			{refs.length > 0 && (
+				<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+					<section className="card space-y-2" aria-labelledby="refs-heading">
+						<h2 id="refs-heading" className="font-mono text-xs text-muted">
+							Signups by ref, 30 days
+						</h2>
+						<dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+							{refs.map((row) => (
+								<Fragment key={row.ref ?? ''}>
+									<dt className="truncate font-mono">{row.ref ?? 'none'}</dt>
+									<dd className="tabular-nums">
+										{row.completed} of {row.started}
+									</dd>
+								</Fragment>
+							))}
+						</dl>
+						<p className="text-sm text-muted">completed of started</p>
+					</section>
+				</div>
+			)}
 		</div>
 	)
 }

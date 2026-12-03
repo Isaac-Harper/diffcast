@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
 			{ source: '/:path*', headers: GLOBAL_HEADERS },
 			{ source: '/oauth/authorize', headers: NO_REFERRER },
 			{ source: '/l/:path*', headers: NO_REFERRER },
+			{ source: '/e/:path*', headers: NO_REFERRER },
 			{ source: '/welcome', headers: NO_REFERRER },
 			{ source: '/signin/confirm', headers: NO_REFERRER },
 			{ source: '/sample/:path*', headers: LONG_CACHE },
