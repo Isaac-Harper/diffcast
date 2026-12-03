@@ -5,6 +5,7 @@ import { dueListenerSchema, episodeScriptSchema } from '../../../shared/contract
 import type { DueListener, EpisodeMetrics, EpisodeScript } from '../../../shared/contract.ts'
 import { renderClips, ttsCharacters } from './clips.ts'
 import type { ClipRenderer } from './clips.ts'
+import { emptyDailyRetryMessage, shouldRetryEmptyDaily } from './empty-daily.ts'
 import { roundUsd } from './gateway-cost.ts'
 import type { JobClient } from './job-api.ts'
 import { log } from './log.ts'
@@ -38,6 +39,7 @@ export type PipelineOptions = {
 	workDirectory: string
 	fromStep: Step
 	stopAfterMix: boolean
+	now: Date
 }
 
 export type TtsRecord = { costUsd: number }
@@ -133,6 +135,16 @@ export async function produceEpisode(
 		}
 		await writeJsonFile(join(directory, 'brief.json'), listener)
 		const result = await services.researcher.research(listener)
+		if (
+			shouldRetryEmptyDaily({
+				format: listener.format,
+				storyCount: result.notes.stories.length,
+				timezone: listener.timezone,
+				now: options.now,
+			})
+		) {
+			throw new Error(emptyDailyRetryMessage(options.now, listener.timezone))
+		}
 		await writeJsonFile(join(directory, 'research-notes.json'), result.notes)
 		await writeJsonFile(join(directory, 'research.json'), result.record)
 		return result

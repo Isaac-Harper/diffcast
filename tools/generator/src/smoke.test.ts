@@ -114,7 +114,7 @@ describe.skipIf(!hasFfmpeg)('smoke run', () => {
 				produceEpisode(
 					listener,
 					{ ...services, upload: blobUpload },
-					{ workDirectory, fromStep: 'research', stopAfterMix: false }
+					{ workDirectory, fromStep: 'research', stopAfterMix: false, now: new Date() }
 				),
 			services.jobs
 		)

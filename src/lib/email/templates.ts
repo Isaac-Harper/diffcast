@@ -173,6 +173,39 @@ export function overdueEpisodesAlertEmail(input: {
 	)
 }
 
+export const GATEWAY_TOP_UP_URL =
+	'https://vercel.com/isaacs-projects-b02601f4/~/ai-gateway?modal=top-up'
+
+export function gatewayCreditLowEmail(input: {
+	to: string
+	balanceUsd: number
+	tokenPassRemainingUsd: number | null
+	tokenPassResetsAt: string | null
+	thresholdUsd: number
+	servedListeners: number
+}): EmailMessage {
+	const tokenPass =
+		input.tokenPassRemainingUsd === null
+			? 'none'
+			: `$${input.tokenPassRemainingUsd.toFixed(2)}${input.tokenPassResetsAt ? `, resets ${input.tokenPassResetsAt}` : ''}`
+	return message(
+		input.to,
+		`Diffcast gateway credit low: $${input.balanceUsd.toFixed(2)} left`,
+		'Gateway credit is low',
+		[
+			paragraph(
+				'The AI Gateway balance is below the alert threshold. Runs fail once it reaches zero.'
+			),
+			code(
+				'Balance',
+				`$${input.balanceUsd.toFixed(2)} (threshold $${input.thresholdUsd.toFixed(2)}, ${input.servedListeners} served listener(s))`
+			),
+			code('Token Pass remaining', tokenPass),
+			link('Top up', GATEWAY_TOP_UP_URL),
+		]
+	)
+}
+
 export function productFeedbackAlertEmail(input: {
 	to: string
 	listenerId: number | null

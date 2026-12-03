@@ -28,6 +28,7 @@ function mockJobs(reportFailure: JobClient['reportFailure']): JobClient {
 		saveEpisode: vi.fn(),
 		reportFailure,
 		runMaintenance: vi.fn(),
+		reportCredit: vi.fn(),
 	}
 }
 

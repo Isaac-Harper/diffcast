@@ -1,12 +1,18 @@
 import { readFile } from 'node:fs/promises'
 import {
+	creditRequestSchema,
 	dueResponseSchema,
 	episodeRequestSchema,
 	failureRequestSchema,
 	uploadRequestSchema,
 	uploadResponseSchema,
 } from '../../../shared/contract.ts'
-import type { DueListener, EpisodeRequest, FailureRequest } from '../../../shared/contract.ts'
+import type {
+	CreditRequest,
+	DueListener,
+	EpisodeRequest,
+	FailureRequest,
+} from '../../../shared/contract.ts'
 import { log } from './log.ts'
 import { jitter, sleep } from './timing.ts'
 
@@ -21,6 +27,7 @@ export type JobClient = {
 	saveEpisode(request: EpisodeRequest): Promise<unknown>
 	reportFailure(request: FailureRequest): Promise<void>
 	runMaintenance(): Promise<unknown>
+	reportCredit(request: CreditRequest): Promise<void>
 }
 
 export type JobApiSettings = { url: string; token: string }
@@ -76,6 +83,9 @@ export function createHttpJobClient(settings: JobApiSettings): JobClient {
 		async runMaintenance() {
 			return callJobApi(settings, '/api/jobs/maintenance', {})
 		},
+		async reportCredit(request) {
+			await callJobApi(settings, '/api/jobs/credit', creditRequestSchema.parse(request))
+		},
 	}
 }
 
@@ -95,5 +105,6 @@ export function createFixtureJobClient(duePath: string): JobClient {
 		async runMaintenance() {
 			return {}
 		},
+		reportCredit: async () => refuse(),
 	}
 }
