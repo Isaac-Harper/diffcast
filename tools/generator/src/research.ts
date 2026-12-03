@@ -10,7 +10,7 @@ import { log } from './log.ts'
 import { modelFacingSchema } from './model-schema.ts'
 import { formatCachedTopicsSection, readCachedTopics, writeCachedTopics } from './research-cache.ts'
 import type { TopicCacheEntry } from './research-cache.ts'
-import { reconcileNotes, researchNotesSchema } from './research-notes.ts'
+import { parseResearchNotes, reconcileNotes, researchNotesSchema } from './research-notes.ts'
 import type { SavedResearchNotes, Source } from './research-notes.ts'
 
 export type ResearchLimits = { searches: number; fetches: number; steps: number }
@@ -188,7 +188,7 @@ export function createResearcher(
 				results.push(result)
 			}
 			const steps = results.flatMap((each) => each.steps)
-			const notes = reconcileNotes(researchNotesSchema.parse(result.output), fetched, {
+			const notes = reconcileNotes(parseResearchNotes(result.output), fetched, {
 				format: listener.format,
 				start: windowStart(listener),
 			})

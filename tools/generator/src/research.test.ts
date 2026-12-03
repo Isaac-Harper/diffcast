@@ -8,7 +8,12 @@ import {
 	searchAfterDate,
 } from './research.ts'
 import type { ToolBudget } from './research.ts'
-import { isAggregatorUrl, reconcileNotes } from './research-notes.ts'
+import {
+	clampToSentence,
+	isAggregatorUrl,
+	parseResearchNotes,
+	reconcileNotes,
+} from './research-notes.ts'
 import type { NotesWindow, ResearchNotes, Source, StoryNote } from './research-notes.ts'
 
 const DAILY = RESEARCH_LIMITS.daily
@@ -184,5 +189,38 @@ describe('reconcileNotes window guard', () => {
 		expect(
 			reconcile({ happened: '2026-11-20' }, { format: 'weekly_recap', start: '2026-12-02' })
 		).toHaveLength(1)
+	})
+})
+
+describe('parseResearchNotes', () => {
+	it('trims over-limit text at a sentence boundary instead of failing the run', () => {
+		const longFacts = `${'The release adds faster builds. '.repeat(80)}Tail sentence that will not fit.`
+		const notes = parseResearchNotes({
+			stories: [
+				story(['https://example.com/a'], {
+					whatHappened: longFacts,
+					dates: `Released December 2, 2026. ${'More context on dates. '.repeat(20)}`,
+				}),
+			],
+			quietDay: '',
+		})
+		const [parsed] = notes.stories
+		expect(parsed?.whatHappened.length).toBeLessThanOrEqual(2000)
+		expect(parsed?.whatHappened.endsWith('builds.')).toBe(true)
+		expect(parsed?.dates.length).toBeLessThanOrEqual(200)
+		expect(parsed?.dates.startsWith('Released December 2, 2026.')).toBe(true)
+	})
+
+	it('leaves text within the limits untouched and still rejects a malformed story', () => {
+		const ok = parseResearchNotes({ stories: [story(['https://example.com/a'])], quietDay: '' })
+		expect(ok.stories[0]?.whatHappened).toBe('Something happened.')
+		expect(() =>
+			parseResearchNotes({ stories: [{ headline: 'No fields' }], quietDay: '' })
+		).toThrow()
+	})
+
+	it('cuts mid-text when no sentence ends in the back half of the limit', () => {
+		expect(clampToSentence('a'.repeat(300), 200)).toBe('a'.repeat(200))
+		expect(clampToSentence('Short.', 200)).toBe('Short.')
 	})
 })

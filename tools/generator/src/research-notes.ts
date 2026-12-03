@@ -3,20 +3,39 @@ import { SEGMENT_KINDS, sourceSchema } from '../../../shared/contract.ts'
 import type { EpisodeFormat } from '../../../shared/contract.ts'
 import { log } from './log.ts'
 
+const STORY_TEXT_LIMITS = {
+	headline: 200,
+	whatHappened: 2000,
+	whyItMatters: 1000,
+	dates: 200,
+	happened: 40,
+	challenges: 500,
+} as const
+const QUIET_DAY_LIMIT = 1000
+
 export const storyNoteSchema = z.object({
-	headline: z.string().trim().min(1).max(200),
-	whatHappened: z.string().trim().min(1).max(2000).describe('The facts, as the sources state them'),
+	headline: z.string().trim().min(1).max(STORY_TEXT_LIMITS.headline),
+	whatHappened: z
+		.string()
+		.trim()
+		.min(1)
+		.max(STORY_TEXT_LIMITS.whatHappened)
+		.describe('The facts, as the sources state them'),
 	whyItMatters: z
 		.string()
 		.trim()
 		.min(1)
-		.max(1000)
+		.max(STORY_TEXT_LIMITS.whyItMatters)
 		.describe('Why it matters to this listener, judged from their interests, notes and focus'),
-	dates: z.string().trim().max(200).describe('When it happened or was published, from the sources'),
+	dates: z
+		.string()
+		.trim()
+		.max(STORY_TEXT_LIMITS.dates)
+		.describe('When it happened or was published, from the sources'),
 	happened: z
 		.string()
 		.trim()
-		.max(40)
+		.max(STORY_TEXT_LIMITS.happened)
 		.describe(
 			'The day it happened or was published, as YYYY-MM-DD, from the sources; for a watch story, the day it is expected'
 		),
@@ -32,7 +51,7 @@ export const storyNoteSchema = z.object({
 	challenges: z
 		.string()
 		.trim()
-		.max(500)
+		.max(STORY_TEXT_LIMITS.challenges)
 		.nullable()
 		.describe('For a challenge story, the take it tests, quoted from the brief; otherwise null'),
 	sources: z.array(sourceSchema).min(1).max(10).describe('Pages you fetched that support it'),
@@ -40,8 +59,49 @@ export const storyNoteSchema = z.object({
 
 export const researchNotesSchema = z.object({
 	stories: z.array(storyNoteSchema).max(12),
-	quietDay: z.string().trim().max(1000).describe('If little happened, what you checked and found'),
+	quietDay: z
+		.string()
+		.trim()
+		.max(QUIET_DAY_LIMIT)
+		.describe('If little happened, what you checked and found'),
 })
+
+export function clampToSentence(text: string, limit: number): string {
+	const trimmed = text.trim()
+	if (trimmed.length <= limit) return trimmed
+	const cut = trimmed.slice(0, limit)
+	const lastStop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('.\n'))
+	return lastStop >= limit / 2 ? cut.slice(0, lastStop + 1) : cut.trimEnd()
+}
+
+function clampField(record: Record<string, unknown>, field: string, limit: number, label: string) {
+	const value = record[field]
+	if (typeof value !== 'string' || value.trim().length <= limit) return
+	log(
+		`research: trimmed ${field} of "${label}" from ${value.trim().length} to at most ${limit} characters`
+	)
+	record[field] = clampToSentence(value, limit)
+}
+
+export function parseResearchNotes(raw: unknown): ResearchNotes {
+	if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+		const notes: Record<string, unknown> = { ...raw }
+		clampField(notes, 'quietDay', QUIET_DAY_LIMIT, 'quiet day')
+		if (Array.isArray(notes['stories'])) {
+			notes['stories'] = notes['stories'].map((story: unknown) => {
+				if (!story || typeof story !== 'object' || Array.isArray(story)) return story
+				const copy: Record<string, unknown> = { ...story }
+				const label = typeof copy['headline'] === 'string' ? copy['headline'].slice(0, 80) : 'story'
+				for (const [field, limit] of Object.entries(STORY_TEXT_LIMITS)) {
+					clampField(copy, field, limit, label)
+				}
+				return copy
+			})
+		}
+		return researchNotesSchema.parse(notes)
+	}
+	return researchNotesSchema.parse(raw)
+}
 
 export const savedResearchNotesSchema = researchNotesSchema.extend({
 	fetched: z.array(sourceSchema),
