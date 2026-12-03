@@ -1,5 +1,5 @@
 import { createGateway, generateText, isStepCount, Output, tool } from 'ai'
-import type { ToolSet } from 'ai'
+import type { ModelMessage, ToolSet } from 'ai'
 import { z } from 'zod'
 import type { DueListener, EpisodeFormat } from '../../../shared/contract.ts'
 import { addDays, buildBrief, windowStart } from './brief.ts'
@@ -21,6 +21,8 @@ export const RESEARCH_LIMITS: Record<EpisodeFormat, ResearchLimits> = {
 	week_ahead: { searches: 5, fetches: 6, steps: 14 },
 }
 const RESEARCH_TIMEOUT_MS = 15 * 60 * 1000
+const FETCH_FOLLOW_UP =
+	'You wrote the notes without fetching a single page, so every story would be dropped. Fetch the primary source of each story you want to keep with fetch_page, then write the notes again.'
 
 export type Gateway = ReturnType<typeof createGateway>
 
@@ -152,21 +154,40 @@ export function createResearcher(
 			log(
 				`listener ${listener.listenerId}: researching ${listener.format} with ${settings.model} (at most ${limits.searches} searches, ${limits.fetches} fetches)`
 			)
-			const result = await generateText({
-				model: settings.gateway(settings.model),
-				instructions: settings.instructions,
-				prompt: buildResearchInput(listener, limits, cached.entries),
-				tools,
-				output: Output.object({ schema: modelFacingSchema(researchNotesSchema) }),
-				stopWhen: isStepCount(limits.steps),
-				prepareStep: ({ stepNumber }) => ({
-					activeTools: activeResearchTools(budget, limits, stepNumber),
-				}),
-				onStepEnd: (step) => {
-					budget.searches += countSearches(step.toolCalls)
-				},
-				abortSignal: AbortSignal.timeout(RESEARCH_TIMEOUT_MS),
-			})
+			const abortSignal = AbortSignal.timeout(RESEARCH_TIMEOUT_MS)
+			const runLoop = (messages: ModelMessage[], stepsUsed: number) =>
+				generateText({
+					model: settings.gateway(settings.model),
+					instructions: settings.instructions,
+					messages,
+					tools,
+					output: Output.object({ schema: modelFacingSchema(researchNotesSchema) }),
+					stopWhen: isStepCount(limits.steps - stepsUsed),
+					prepareStep: ({ stepNumber }) => ({
+						activeTools: activeResearchTools(budget, limits, stepsUsed + stepNumber),
+					}),
+					onStepEnd: (step) => {
+						budget.searches += countSearches(step.toolCalls)
+					},
+					abortSignal,
+				})
+			const opening: ModelMessage[] = [
+				{ role: 'user', content: buildResearchInput(listener, limits, cached.entries) },
+			]
+			const first = await runLoop(opening, 0)
+			let result = first
+			const results = [first]
+			if (budget.fetches === 0 && first.steps.length < limits.steps - 1) {
+				log(
+					`listener ${listener.listenerId}: research ended without fetching a page, asking for the sources`
+				)
+				result = await runLoop(
+					[...opening, ...first.response.messages, { role: 'user', content: FETCH_FOLLOW_UP }],
+					first.steps.length
+				)
+				results.push(result)
+			}
+			const steps = results.flatMap((each) => each.steps)
 			const notes = reconcileNotes(researchNotesSchema.parse(result.output), fetched)
 			if (settings.cacheDirectory && listener.format === 'daily') {
 				await writeCachedTopics(settings.cacheDirectory, listener, notes).catch((error: unknown) =>
@@ -177,9 +198,9 @@ export function createResearcher(
 			}
 			const record: ResearchRecord = {
 				model: settings.model,
-				inputTokens: result.totalUsage.inputTokens ?? 0,
-				outputTokens: result.totalUsage.outputTokens ?? 0,
-				costUsd: roundUsd(sumCostUsd(result.steps.map((step) => step.providerMetadata))),
+				inputTokens: results.reduce((sum, each) => sum + (each.totalUsage.inputTokens ?? 0), 0),
+				outputTokens: results.reduce((sum, each) => sum + (each.totalUsage.outputTokens ?? 0), 0),
+				costUsd: roundUsd(sumCostUsd(steps.map((step) => step.providerMetadata))),
 				webSearches: budget.searches,
 				webFetches: budget.fetches,
 				researchSeconds: (Date.now() - started) / 1000,
