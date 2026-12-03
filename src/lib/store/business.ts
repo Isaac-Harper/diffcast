@@ -1,6 +1,6 @@
 import { sql } from '../db'
 import { SMOKE_MODEL } from '../business'
-import type { BusinessCounts } from '../business'
+import type { BusinessCounts, RefSignups } from '../business'
 import { servedListener } from './served'
 
 export async function businessCounts(): Promise<BusinessCounts> {
@@ -40,4 +40,12 @@ export async function businessCounts(): Promise<BusinessCounts> {
 	const row = rows[0]
 	if (!row) throw new Error('Business counts returned no row')
 	return row
+}
+
+export async function signupsByRef(): Promise<RefSignups[]> {
+	return (await sql`
+		SELECT signup_ref AS ref, count(*)::int AS started, count(completed_at)::int AS completed
+		FROM signups WHERE created_at >= now() - interval '30 days'
+		GROUP BY signup_ref ORDER BY started DESC, signup_ref NULLS LAST
+	`) as RefSignups[]
 }

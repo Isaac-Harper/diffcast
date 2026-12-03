@@ -8,6 +8,8 @@ import { isTimeZone } from './time'
 export const MAX_STACK_TEXT = 20000
 export const MAX_INTERESTS_TEXT = 2000
 
+const SIGNUP_REF = /^[a-z0-9-]{1,40}$/
+
 export const signupAttempts = new Throttle(5, 10 * 60 * 1000)
 
 export interface SignupInput {
@@ -16,6 +18,7 @@ export interface SignupInput {
 	interestsText: string
 	stackText: string
 	days: number[]
+	signupRef: string | null
 }
 
 const signupSchema = z.object({
@@ -42,6 +45,10 @@ const signupSchema = z.object({
 		.max(MAX_STACK_TEXT, `Keep the stack under ${MAX_STACK_TEXT} characters.`),
 })
 
+export function parseSignupRef(value: unknown): string | null {
+	return typeof value === 'string' && SIGNUP_REF.test(value) ? value : null
+}
+
 function field(form: FormData, key: string): string {
 	const value = form.get(key)
 	return typeof value === 'string' ? value : ''
@@ -63,7 +70,7 @@ export function parseSignupForm(form: FormData): Parsed<SignupInput> {
 		const stack = parseStack(parsed.data.stackText)
 		if (!stack.ok) return { ok: false, error: stack.error }
 	}
-	return { ok: true, input: { ...parsed.data, days } }
+	return { ok: true, input: { ...parsed.data, days, signupRef: parseSignupRef(form.get('ref')) } }
 }
 
 export function nameFromEmail(email: string): string {

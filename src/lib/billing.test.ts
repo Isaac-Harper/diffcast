@@ -112,7 +112,16 @@ describe('signup form', () => {
 				interestsText: 'Rust, databases',
 				stackText: '{"dependencies":{"next":"16"}}',
 				days: [1, 3, 5],
+				signupRef: null,
 			},
+		})
+		expect(parseSignupForm(form({ ...valid, ref: 'cold-dec' }))).toMatchObject({
+			ok: true,
+			input: { signupRef: 'cold-dec' },
+		})
+		expect(parseSignupForm(form({ ...valid, ref: 'Cold Dec' }))).toMatchObject({
+			ok: true,
+			input: { signupRef: null },
 		})
 		expect(nameFromEmail('ana.lopez+news@example.com')).toBe('Ana Lopez')
 	})

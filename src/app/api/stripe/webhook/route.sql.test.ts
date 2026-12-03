@@ -94,13 +94,18 @@ async function send(event: Record<string, unknown>) {
 	return (await response.json()) as Record<string, unknown>
 }
 
-async function startCheckout(email: string, customer = unique('cus')) {
+async function startCheckout(
+	email: string,
+	customer = unique('cus'),
+	signupRef: string | null = null
+) {
 	const signupId = await createSignup({
 		email,
 		timezone: 'Europe/Berlin',
 		interestsText: 'Rust and WebAssembly\nGolden State Warriors, world news',
 		stackText: 'npm:next',
 		days: [1, 3, 5],
+		signupRef,
 	})
 	const session = { id: unique('cs_test'), customer, subscription: unique('sub') }
 	await attachCheckoutSession(signupId, session.id)
@@ -192,6 +197,21 @@ describe('stripe webhook on the real schema', () => {
 			{ token_hash: hashFeedToken(token), label: 'Welcome email', revoked: false },
 		])
 		expect(await findServedFeedToken(hashFeedToken(token))).toMatchObject({ listenerId })
+	})
+
+	it('carries the signup ref from the signup to the new listener', async () => {
+		const withRef = await startCheckout('ref@example.com', unique('cus'), 'cold-dec')
+		const withoutRef = await startCheckout('noref@example.com')
+		await send(checkoutEvent(withRef.session))
+		await send(checkoutEvent(withoutRef.session))
+		const rows = await db.query(
+			`SELECT email, signup_ref FROM listeners
+			WHERE email IN ('ref@example.com', 'noref@example.com') ORDER BY email`
+		)
+		expect(rows).toEqual([
+			{ email: 'noref@example.com', signup_ref: null },
+			{ email: 'ref@example.com', signup_ref: 'cold-dec' },
+		])
 	})
 
 	it('does nothing again when Stripe redelivers the event or sends another for the session', async () => {

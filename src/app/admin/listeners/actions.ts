@@ -5,11 +5,13 @@ import { refresh } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { requireSession } from '@/lib/auth'
+import { isShareId, newShareId } from '@/lib/episode-share'
 import { feedUrl, hashFeedToken, listenerPageUrl, newFeedToken } from '@/lib/feed-tokens'
 import { parseListenerForm, parseTokenLabel, wholeId } from '@/lib/forms'
 import { requestOrigin } from '@/lib/http'
 import { parseStack, STACK_FORMATS } from '@/lib/stack-parser'
 import type { StackFormat } from '@/lib/stack-parser'
+import { createEpisodeShare, revokeEpisodeShare } from '@/lib/store/episode-shares'
 import { addFeedToken, revokeFeedToken } from '@/lib/store/feed-tokens'
 import {
 	addCompedListener,
@@ -108,5 +110,27 @@ export async function cancelQueuedEpisode(form: FormData): Promise<void> {
 	const id = wholeId(form.get('id'))
 	if (id === null) throw new Error('Missing listener id')
 	await clearForcedRun(id)
+	refresh()
+}
+
+export async function shareEpisode(form: FormData): Promise<void> {
+	await requireSession()
+	const id = wholeId(form.get('episodeId'))
+	if (id === null) throw new Error('Missing episode id')
+	const outcome = await createEpisodeShare(id, newShareId())
+	if (outcome.status === 'unknown_episode') throw new Error(`Unknown episode ${id}`)
+	if (outcome.status === 'not_shareable') {
+		throw new Error(
+			`Episode ${id} belongs to a listener who is not comped or has had a Stripe subscription; only sample and outreach listeners can be shared`
+		)
+	}
+	refresh()
+}
+
+export async function revokeShare(form: FormData): Promise<void> {
+	await requireSession()
+	const shareId = form.get('shareId')
+	if (typeof shareId !== 'string' || !isShareId(shareId)) throw new Error('Missing share id')
+	await revokeEpisodeShare(shareId)
 	refresh()
 }

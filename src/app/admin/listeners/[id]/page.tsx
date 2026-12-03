@@ -1,26 +1,40 @@
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ConfirmAction } from '@/app/components/confirm-action'
+import { CopyButton } from '@/app/components/copy-button'
 import { FormStatus } from '@/app/components/form-status'
 import { SubmitButton } from '@/app/components/submit-button'
 import { customerDashboardUrl } from '@/lib/billing/stripe'
+import { canShareEpisodesOf, shareUrl } from '@/lib/episode-share'
 import { formatInstant } from '@/lib/format'
 import { cancelScheduled, PLAN_LABELS, planOf } from '@/lib/served'
 import { wholeId } from '@/lib/forms'
+import { requestOrigin } from '@/lib/http'
 import { stackToLines } from '@/lib/stack-parser'
+import { listListenerEpisodeShares } from '@/lib/store/episode-shares'
 import { listFeedTokens } from '@/lib/store/feed-tokens'
 import { listInterests } from '@/lib/store/interests'
 import { getListener } from '@/lib/store/listeners'
 import { listGrants } from '@/lib/store/oauth'
 import { listWorkContext } from '@/lib/store/work-context'
 import { COMMON_TIME_ZONES } from '@/lib/time'
-import { cancelQueuedEpisode, queueEpisodeNow, revokeToken, toggleListener } from '../actions'
+import {
+	cancelQueuedEpisode,
+	queueEpisodeNow,
+	revokeShare,
+	revokeToken,
+	shareEpisode,
+	toggleListener,
+} from '../actions'
 import { IssueToken } from '../issue-token'
 import { ListenerForm } from '../listener-form'
 import { requireSession } from '@/lib/auth'
 
 export const metadata: Metadata = { title: 'Listener' }
+
+const RECENT_EPISODES = 10
 
 export default async function ListenerPage({
 	params,
@@ -30,13 +44,17 @@ export default async function ListenerPage({
 	const id = wholeId((await params).id)
 	const listener = id === null ? null : await getListener(id)
 	if (!listener) notFound()
-	const [tokens, interests, grants, contexts, query] = await Promise.all([
+	const [tokens, interests, grants, contexts, episodes, query, headerList] = await Promise.all([
 		listFeedTokens(listener.id),
 		listInterests(listener.id),
 		listGrants(listener.id),
 		listWorkContext(listener.id),
+		listListenerEpisodeShares(listener.id, RECENT_EPISODES),
 		searchParams,
+		headers(),
 	])
+	const origin = requestOrigin(headerList)
+	const shareable = canShareEpisodesOf(listener)
 
 	return (
 		<div className="max-w-3xl space-y-8">
@@ -49,8 +67,8 @@ export default async function ListenerPage({
 						{cancelScheduled(listener) &&
 							` · cancels ${formatInstant(listener.cancel_at)}, asked ${formatInstant(listener.cancel_requested_at)}`}
 						{listener.service_ended_at &&
-							` · service ended ${formatInstant(listener.service_ended_at)}`}{' '}
-						·{' '}
+							` · service ended ${formatInstant(listener.service_ended_at)}`}
+						{listener.signup_ref && ` · ref ${listener.signup_ref}`} ·{' '}
 						<Link href={`/admin/episodes?listener=${listener.id}`} className="underline">
 							Episodes
 						</Link>
@@ -118,6 +136,70 @@ export default async function ListenerPage({
 			)}
 
 			{query['saved'] && <FormStatus status="saved" message="Saved." />}
+
+			{episodes.length > 0 && (
+				<section className="space-y-3" aria-labelledby="episodes-heading">
+					<h2 id="episodes-heading" className="text-lg font-semibold">
+						Recent episodes
+					</h2>
+					<div className="table-frame">
+						<table className="data-table">
+							<thead>
+								<tr>
+									<th>Date</th>
+									<th>Title</th>
+									<th />
+								</tr>
+							</thead>
+							<tbody>
+								{episodes.map((episode) => (
+									<tr key={episode.episode_id}>
+										<td className="whitespace-nowrap">{episode.published_on}</td>
+										<td>
+											<Link href={`/admin/episodes/${episode.episode_id}`} className="underline">
+												{episode.title}
+											</Link>
+											{episode.share_id && (
+												<p className="mt-1 font-mono text-xs break-all text-muted">
+													{shareUrl(origin, episode.share_id)}
+												</p>
+											)}
+										</td>
+										<td>
+											{episode.share_id ? (
+												<div className="flex justify-end gap-2">
+													<CopyButton
+														value={shareUrl(origin, episode.share_id)}
+														label={`share link for ${episode.published_on}`}
+													/>
+													<ConfirmAction
+														action={revokeShare}
+														fields={{ shareId: episode.share_id }}
+														trigger="Revoke"
+														triggerDetail={`share link for ${episode.published_on}`}
+														title="Revoke this share link?"
+														description="The episode page and its audio stop working for anyone holding the link. A new link can be made later."
+														confirmLabel="Revoke link"
+														doneMessage="Share link revoked."
+														destructive
+													/>
+												</div>
+											) : (
+												shareable && (
+													<form action={shareEpisode} className="flex justify-end">
+														<input type="hidden" name="episodeId" value={episode.episode_id} />
+														<SubmitButton>Share link</SubmitButton>
+													</form>
+												)
+											)}
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				</section>
+			)}
 
 			<ListenerForm
 				key={JSON.stringify([

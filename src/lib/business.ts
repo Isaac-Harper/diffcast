@@ -19,6 +19,12 @@ export interface BusinessCounts {
 	payingEpisodeCost30?: number
 }
 
+export interface RefSignups {
+	ref: string | null
+	started: number
+	completed: number
+}
+
 export interface BusinessReport extends BusinessCounts {
 	mrr: number
 	revenue30: number

@@ -4,8 +4,10 @@ import { saveCheck } from './episodes/actions'
 import {
 	issueToken,
 	previewStack,
+	revokeShare,
 	revokeToken,
 	saveListener,
+	shareEpisode,
 	toggleListener,
 } from './listeners/actions'
 
@@ -55,6 +57,16 @@ vi.mock('@/lib/store/feed-tokens', () => ({
 		state.writes.push('revokeFeedToken')
 	},
 }))
+vi.mock('@/lib/store/episode-shares', () => ({
+	createEpisodeShare: async (episodeId: number) => {
+		state.writes.push(`createEpisodeShare:${episodeId}`)
+		if (episodeId === 1) return { status: 'shared', shareId: 'a'.repeat(22) }
+		return { status: episodeId === 2 ? 'not_shareable' : 'unknown_episode' }
+	},
+	revokeEpisodeShare: async (shareId: string) => {
+		state.writes.push(`revokeEpisodeShare:${shareId}`)
+	},
+}))
 vi.mock('@/lib/store/episodes', () => ({
 	getEpisode: async () => ({ segments: [{}] }),
 }))
@@ -89,6 +101,8 @@ const calls: [string, () => Promise<unknown>][] = [
 		() => issueToken({ status: 'idle' }, form({ listenerId: '1', label: 'Overcast' })),
 	],
 	['revokeToken', () => revokeToken(form({ tokenId: '1' }))],
+	['shareEpisode', () => shareEpisode(form({ episodeId: '1' }))],
+	['revokeShare', () => revokeShare(form({ shareId: 'a'.repeat(22) }))],
 	[
 		'saveCheck',
 		() =>
@@ -133,6 +147,24 @@ describe('admin actions', () => {
 		await toggleListener(form({ id: '1', active: 'false' }))
 		await revokeToken(form({ tokenId: '1' }))
 		expect(state.writes).toEqual(['addFeedToken', 'setListenerActive', 'revokeFeedToken'])
+	})
+
+	it('shares an episode and revokes a share only with a valid id', async () => {
+		state.session = signSession(signingKey(SECRET, PASSWORD))
+		await shareEpisode(form({ episodeId: '1' }))
+		await expect(shareEpisode(form({ episodeId: '2' }))).rejects.toThrow(
+			'only sample and outreach listeners can be shared'
+		)
+		await expect(shareEpisode(form({ episodeId: '3' }))).rejects.toThrow('Unknown episode 3')
+		await expect(shareEpisode(form({ episodeId: 'x' }))).rejects.toThrow('Missing episode id')
+		await revokeShare(form({ shareId: 'a'.repeat(22) }))
+		await expect(revokeShare(form({ shareId: '../x' }))).rejects.toThrow('Missing share id')
+		expect(state.writes).toEqual([
+			'createEpisodeShare:1',
+			'createEpisodeShare:2',
+			'createEpisodeShare:3',
+			`revokeEpisodeShare:${'a'.repeat(22)}`,
+		])
 	})
 
 	it('creates a listener and redirects to it', async () => {

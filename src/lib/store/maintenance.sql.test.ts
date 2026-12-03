@@ -97,6 +97,7 @@ describe('maintenance, durable rate limits, and batched queries', () => {
 			replaceInterests: true,
 			stack: [],
 			days: [1, 2, 3, 4, 5],
+			signupRef: null,
 			customerId: 'cus_returning_1',
 			subscription: {
 				subscriptionId: 'sub_ret_1',
@@ -121,6 +122,7 @@ describe('maintenance, durable rate limits, and batched queries', () => {
 			replaceInterests: true,
 			stack: [{ name: 'pg', ecosystem: 'npm' }],
 			days: [1, 3, 5],
+			signupRef: null,
 			customerId: 'cus_returning_1',
 			subscription: {
 				subscriptionId: 'sub_ret_2',
