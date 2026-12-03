@@ -54,7 +54,7 @@ function SignedOutCta({ compact = false }: { compact?: boolean }) {
 				data-size="lg"
 				render={<TrackedLink location={location} href="/start" />}
 			>
-				Start for $25 a month
+				Start for $29 a month
 			</Button>
 			<p className={`text-sm text-muted ${compact ? '' : 'text-balance'}`}>
 				Cancel any time. Refunds within 7 days of your first charge.

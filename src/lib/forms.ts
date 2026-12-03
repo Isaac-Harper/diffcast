@@ -46,7 +46,7 @@ export function parseListenerForm(form: FormData): Parsed<ListenerInput> {
 	}
 	const timezone = text(form, 'timezone', 100)
 	if (!isTimeZone(timezone)) return { ok: false, error: 'Pick a valid IANA time zone.' }
-	const minutes = Number(text(form, 'minutes', 4) || '10')
+	const minutes = Number(text(form, 'minutes', 4) || '8')
 	if (!Number.isInteger(minutes) || minutes < 3 || minutes > 20) {
 		return { ok: false, error: 'Minutes must be a whole number from 3 to 20.' }
 	}

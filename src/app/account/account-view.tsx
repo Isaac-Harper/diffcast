@@ -10,6 +10,7 @@ import { NextEpisode } from '@/app/components/next-episode'
 import { ProductFeedbackForm } from '@/app/components/product-feedback-form'
 import { SubmitButton } from '@/app/components/submit-button'
 import { WorkspaceTabs } from '@/app/components/workspace-tabs'
+import { STANDARD_PRICE_USD } from '@/lib/business'
 import type { FeedEpisode } from '@/lib/episode-types'
 import { formatInstant } from '@/lib/format'
 import { cancelScheduled, isServed, PLAN_LABELS, planOf } from '@/lib/served'
@@ -38,7 +39,7 @@ function planLine(listener: Listener): string {
 	const plan = planOf(listener)
 	if (plan === 'comped') return 'Comped · Episodes on the house'
 	if (plan === 'none') return 'No active subscription'
-	const label = `$25/mo · ${PLAN_LABELS[plan]}`
+	const label = `$${STANDARD_PRICE_USD}/mo · ${PLAN_LABELS[plan]}`
 	if (cancelScheduled(listener)) return `${label} · Cancels ${formatInstant(listener.cancel_at)}`
 	const end = plan === 'canceled' ? listener.service_ended_at : listener.current_period_end
 	if (!end) return label

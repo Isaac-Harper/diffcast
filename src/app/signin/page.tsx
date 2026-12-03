@@ -120,7 +120,7 @@ export default function SignInPage({ searchParams }: PageProps<'/signin'>) {
 					<p className="mt-6 text-sm text-muted">
 						Not subscribed yet?{' '}
 						<Link href="/start" className="font-medium text-fg">
-							Start for $25 a month
+							Start for $29 a month
 						</Link>
 					</p>
 				</div>
