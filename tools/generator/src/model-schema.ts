@@ -16,10 +16,21 @@ const BOUND_KEYWORDS = new Set([
 	'$schema',
 ])
 
+function boundNote(node: object): string | null {
+	const notes: string[] = []
+	if ('maxLength' in node && typeof node.maxLength === 'number') {
+		notes.push(`At most ${node.maxLength} characters.`)
+	}
+	if ('maxItems' in node && typeof node.maxItems === 'number') {
+		notes.push(`At most ${node.maxItems} items.`)
+	}
+	return notes.length > 0 ? notes.join(' ') : null
+}
+
 function withoutBounds(value: unknown): unknown {
 	if (Array.isArray(value)) return value.map(withoutBounds)
 	if (!value || typeof value !== 'object') return value
-	return Object.fromEntries(
+	const stripped = Object.fromEntries(
 		Object.entries(value)
 			.filter(([key]) => !BOUND_KEYWORDS.has(key))
 			.map(([key, entry]) => [
@@ -27,6 +38,10 @@ function withoutBounds(value: unknown): unknown {
 				key === 'properties' ? propertiesWithoutBounds(entry) : withoutBounds(entry),
 			])
 	)
+	const note = boundNote(value)
+	if (!note) return stripped
+	const description = typeof stripped['description'] === 'string' ? stripped['description'] : ''
+	return { ...stripped, description: description ? `${description} ${note}` : note }
 }
 
 function propertiesWithoutBounds(properties: unknown): unknown {

@@ -28,6 +28,7 @@ function story(overrides: Partial<StoryNote> = {}): StoryNote {
 		whatHappened: 'The Postgres team released 18 beta 1 with async I/O.',
 		whyItMatters: 'Faster sequential scans.',
 		dates: '2026-12-01',
+		happened: '2026-12-01',
 		interests: ['Open source'],
 		packages: [],
 		kind: 'news',

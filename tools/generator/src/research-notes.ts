@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { SEGMENT_KINDS, sourceSchema } from '../../../shared/contract.ts'
+import type { EpisodeFormat } from '../../../shared/contract.ts'
 import { log } from './log.ts'
 
 export const storyNoteSchema = z.object({
@@ -12,6 +13,13 @@ export const storyNoteSchema = z.object({
 		.max(1000)
 		.describe('Why it matters to this listener, judged from their interests, notes and focus'),
 	dates: z.string().trim().max(200).describe('When it happened or was published, from the sources'),
+	happened: z
+		.string()
+		.trim()
+		.max(40)
+		.describe(
+			'The day it happened or was published, as YYYY-MM-DD, from the sources; for a watch story, the day it is expected'
+		),
 	interests: z
 		.array(z.string().trim().min(1).max(100))
 		.max(10)
@@ -72,7 +80,21 @@ export function isAggregatorUrl(url: string): boolean {
 	}
 }
 
-export function reconcileNotes(notes: ResearchNotes, fetched: Source[]): SavedResearchNotes {
+export type NotesWindow = { format: EpisodeFormat; start: string }
+
+const HAPPENED_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+function isCalendarDate(value: string): boolean {
+	if (!HAPPENED_DATE.test(value)) return false
+	const parsed = new Date(`${value}T00:00:00Z`)
+	return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value)
+}
+
+export function reconcileNotes(
+	notes: ResearchNotes,
+	fetched: Source[],
+	window: NotesWindow
+): SavedResearchNotes {
 	const fetchedUrls = new Set(fetched.map((source) => normalizeUrl(source.url)))
 	const stories: StoryNote[] = []
 	for (const story of notes.stories) {
@@ -89,6 +111,16 @@ export function reconcileNotes(notes: ResearchNotes, fetched: Source[]): SavedRe
 		if (sources.length === 0) {
 			log(`research: dropping "${story.headline}", no fetched primary source supports it`)
 			continue
+		}
+		if (window.format === 'daily') {
+			if (!isCalendarDate(story.happened)) {
+				log(`research: "${story.headline}" has no usable happened date (${story.happened})`)
+			} else if (story.kind !== 'update' && story.happened < window.start) {
+				log(
+					`research: dropping "${story.headline}", it happened ${story.happened}, before the window (${window.start})`
+				)
+				continue
+			}
 		}
 		stories.push({ ...story, sources })
 	}

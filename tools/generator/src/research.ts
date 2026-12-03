@@ -188,7 +188,10 @@ export function createResearcher(
 				results.push(result)
 			}
 			const steps = results.flatMap((each) => each.steps)
-			const notes = reconcileNotes(researchNotesSchema.parse(result.output), fetched)
+			const notes = reconcileNotes(researchNotesSchema.parse(result.output), fetched, {
+				format: listener.format,
+				start: windowStart(listener),
+			})
 			if (settings.cacheDirectory && listener.format === 'daily') {
 				await writeCachedTopics(settings.cacheDirectory, listener, notes).catch((error: unknown) =>
 					log(
