@@ -27,6 +27,7 @@ const notes: SavedResearchNotes = {
 			whatHappened: 'It shipped.',
 			whyItMatters: 'It matters.',
 			dates: '2026-11-16',
+			happened: '2026-11-16',
 			interests: ['Open source'],
 			packages: [],
 			kind: 'news',

@@ -112,6 +112,7 @@ function notes(kinds: SavedResearchNotes['stories'][number]['kind'][]): SavedRes
 			whatHappened: 'It happened.',
 			whyItMatters: 'It matters.',
 			dates: '2026-11-21',
+			happened: '2026-11-21',
 			interests: ['Open source'],
 			packages: [],
 			kind,

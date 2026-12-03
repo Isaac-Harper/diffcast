@@ -1,6 +1,6 @@
 import { homedir } from 'node:os'
 
-export const DEFAULT_RESEARCH_MODEL = 'google/gemini-3.8-flash'
+export const DEFAULT_RESEARCH_MODEL = 'zai/glm-5.3-flash'
 export const DEFAULT_WRITER_MODEL = 'anthropic/claude-sonnet-5-5'
 export const DEFAULT_TTS_MODEL = 'elevenlabs/eleven-v4-turbo'
 export const DEFAULT_HOST_VOICE = 'XrExE9yKIg1WjnnlVkGX'
