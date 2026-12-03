@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { parseRunOptions } from './arguments.ts'
 import { workDirectoryFrom } from './config.ts'
+import { checkGatewayCredits } from './credits.ts'
 import { concurrencyFrom, runListeners } from './due-loop.ts'
 import { acquireLock, releaseLock } from './lock.ts'
 import { log } from './log.ts'
@@ -23,6 +24,11 @@ async function main(): Promise<void> {
 		const services = await createServices(options, process.env, workDirectory)
 		await ensureDirectory(workDirectory)
 		await acquireLock(join(workDirectory, '.lock'))
+		if (!options.dryRun && !options.smoke && !options.sample) {
+			const gatewayApiKey = process.env['AI_GATEWAY_API_KEY']
+			if (!gatewayApiKey) throw new Error('missing env: AI_GATEWAY_API_KEY')
+			await checkGatewayCredits(gatewayApiKey, services.jobs)
+		}
 		const listeners = await selectListeners(options, services.jobs, workDirectory)
 		log(`${listeners.length} listener(s) to produce`)
 		const result = await runListeners(
@@ -32,6 +38,7 @@ async function main(): Promise<void> {
 					workDirectory,
 					fromStep: options.fromStep ?? 'research',
 					stopAfterMix: options.dryRun || options.noUpload || options.sample,
+					now: options.now === null ? new Date() : new Date(options.now),
 				}),
 			services.jobs,
 			concurrencyFrom(process.env)

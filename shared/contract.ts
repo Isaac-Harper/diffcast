@@ -154,6 +154,19 @@ export const failureRequestSchema = z.object({
 	message: z.string().max(2000),
 })
 
+export const creditRequestSchema = z.object({
+	balanceUsd: z.number().finite().nonnegative(),
+	tokenPassRemainingUsd: z.number().finite().nonnegative().nullable(),
+	tokenPassResetsAt: z.string().min(1).max(100).nullable(),
+})
+
+export const creditResponseSchema = z.object({
+	thresholdUsd: z.number(),
+	servedListeners: z.number().int().nonnegative(),
+	low: z.boolean(),
+	alerted: z.boolean(),
+})
+
 export type Dependency = z.infer<typeof dependencySchema>
 export type Interest = z.infer<typeof interestSchema>
 export type WorkContext = z.infer<typeof workContextSchema>
@@ -165,3 +178,5 @@ export type DueListener = z.infer<typeof dueListenerSchema>
 export type EpisodeFormat = (typeof EPISODE_FORMATS)[number]
 export type EpisodeRequest = z.infer<typeof episodeRequestSchema>
 export type FailureRequest = z.infer<typeof failureRequestSchema>
+export type CreditRequest = z.infer<typeof creditRequestSchema>
+export type CreditResponse = z.infer<typeof creditResponseSchema>
