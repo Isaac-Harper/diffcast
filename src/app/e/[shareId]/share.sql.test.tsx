@@ -44,8 +44,6 @@ const PRIVATE = [
 	'/api/feed',
 	'/api/audio',
 	'blob.vercel-storage.com',
-	'cus_private',
-	'stripe',
 ]
 
 async function sharedEpisode(): Promise<string> {
@@ -53,11 +51,10 @@ async function sharedEpisode(): Promise<string> {
 	const feedToken = String(fixtures).padStart(64, 'f')
 	PRIVATE.push(feedToken, hashFeedToken(feedToken))
 	const [listener] = await db.query(
-		`INSERT INTO listeners (name, email, timezone, focus, stack, comped, stripe_customer_id)
+		`INSERT INTO listeners (name, email, timezone, focus, stack, comped)
 		VALUES ('Ana Private', 'ana.private@example.com', 'UTC', 'Private focus',
-			'[{"name":"private-internal-package","ecosystem":"npm"}]'::jsonb, true, $1)
-		RETURNING id`,
-		[`cus_private_${fixtures}`]
+			'[{"name":"private-internal-package","ecosystem":"npm"}]'::jsonb, true)
+		RETURNING id`
 	)
 	const listenerId = listener?.['id'] as number
 	await db.query(
@@ -103,9 +100,9 @@ async function sharedEpisode(): Promise<string> {
 		VALUES ($1, 'yes', 'up', 'Private feedback note')`,
 		[episodeId]
 	)
-	const shareId = await createEpisodeShare(episodeId, newShareId())
-	if (!shareId) throw new Error('fixture')
-	return shareId
+	const outcome = await createEpisodeShare(episodeId, newShareId())
+	if (outcome.status !== 'shared') throw new Error('fixture')
+	return outcome.shareId
 }
 
 async function renderPage(shareId: string, ref?: string): Promise<{ html: string; props: string }> {

@@ -10,20 +10,41 @@ export interface ListenerEpisodeShare {
 	share_id: string | null
 }
 
-export async function createEpisodeShare(episodeId: number, newId: string): Promise<string | null> {
+export type ShareOutcome =
+	| { status: 'shared'; shareId: string }
+	| { status: 'unknown_episode' }
+	| { status: 'not_shareable' }
+
+function shareableListener() {
+	return sql`(l.comped AND l.stripe_customer_id IS NULL AND l.stripe_subscription_id IS NULL
+		AND l.subscription_status IS NULL)`
+}
+
+export async function createEpisodeShare(episodeId: number, newId: string): Promise<ShareOutcome> {
 	const rows = (await sql`
-		WITH existing AS (
-			SELECT id FROM episode_shares WHERE episode_id = ${episodeId} AND revoked_at IS NULL
+		WITH target AS (
+			SELECT e.id, ${shareableListener()} AS shareable
+			FROM episodes e JOIN listeners l ON l.id = e.listener_id
+			WHERE e.id = ${episodeId}
+		), existing AS (
+			SELECT s.id FROM episode_shares s JOIN target ON target.id = s.episode_id
+			WHERE target.shareable AND s.revoked_at IS NULL
 		), inserted AS (
 			INSERT INTO episode_shares (id, episode_id)
-			SELECT ${newId}, e.id FROM episodes e
-			WHERE e.id = ${episodeId} AND NOT EXISTS (SELECT 1 FROM existing)
+			SELECT ${newId}, target.id FROM target
+			WHERE target.shareable AND NOT EXISTS (SELECT 1 FROM existing)
 			ON CONFLICT (episode_id) WHERE revoked_at IS NULL DO NOTHING
 			RETURNING id
 		)
-		SELECT id FROM existing UNION ALL SELECT id FROM inserted
-	`) as { id: string }[]
-	return rows[0]?.id ?? null
+		SELECT target.shareable,
+			(SELECT id FROM existing UNION ALL SELECT id FROM inserted LIMIT 1) AS share_id
+		FROM target
+	`) as { shareable: boolean; share_id: string | null }[]
+	const row = rows[0]
+	if (!row) return { status: 'unknown_episode' }
+	if (!row.shareable) return { status: 'not_shareable' }
+	if (row.share_id === null) throw new Error(`Episode ${episodeId} share was not created`)
+	return { status: 'shared', shareId: row.share_id }
 }
 
 export async function revokeEpisodeShare(shareId: string): Promise<void> {

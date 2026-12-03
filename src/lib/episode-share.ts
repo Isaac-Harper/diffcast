@@ -20,6 +20,22 @@ export interface SharedEpisode {
 	notes: SharedNote[]
 }
 
+export interface ShareBilling {
+	comped: boolean
+	stripe_customer_id: string | null
+	stripe_subscription_id: string | null
+	subscription_status: string | null
+}
+
+export function canShareEpisodesOf(listener: ShareBilling): boolean {
+	return (
+		listener.comped &&
+		listener.stripe_customer_id === null &&
+		listener.stripe_subscription_id === null &&
+		listener.subscription_status === null
+	)
+}
+
 export function newShareId(): string {
 	return randomBytes(16).toString('base64url')
 }

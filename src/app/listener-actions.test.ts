@@ -246,7 +246,7 @@ describe('start checkout', () => {
 		expect(state.recorded).toEqual(['signup_start', 'checkout_start'])
 	})
 
-	it('stores a valid ref with the signup and ignores any other value', async () => {
+	it('stores a valid ref with the signup and the cancel url, and ignores any other value', async () => {
 		const refs = ['cold-dec', 'Cold-Dec', 'a b', 'x'.repeat(41), '', 'share-2026']
 		for (const ref of refs) {
 			signupAttempts.clear()
@@ -265,6 +265,16 @@ describe('start checkout', () => {
 			null,
 			'share-2026',
 			null,
+		])
+		const plain = 'https://diffcast.fm/start?canceled=1'
+		expect(state.sessions.map((session) => session['cancel_url'])).toEqual([
+			`${plain}&ref=cold-dec`,
+			plain,
+			plain,
+			plain,
+			plain,
+			`${plain}&ref=share-2026`,
+			plain,
 		])
 	})
 

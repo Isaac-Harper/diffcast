@@ -60,7 +60,8 @@ vi.mock('@/lib/store/feed-tokens', () => ({
 vi.mock('@/lib/store/episode-shares', () => ({
 	createEpisodeShare: async (episodeId: number) => {
 		state.writes.push(`createEpisodeShare:${episodeId}`)
-		return episodeId === 1 ? 'a'.repeat(22) : null
+		if (episodeId === 1) return { status: 'shared', shareId: 'a'.repeat(22) }
+		return { status: episodeId === 2 ? 'not_shareable' : 'unknown_episode' }
 	},
 	revokeEpisodeShare: async (shareId: string) => {
 		state.writes.push(`revokeEpisodeShare:${shareId}`)
@@ -152,14 +153,16 @@ describe('admin actions', () => {
 		state.session = signSession(signingKey(SECRET, PASSWORD))
 		await shareEpisode(form({ episodeId: '1' }))
 		await expect(shareEpisode(form({ episodeId: '2' }))).rejects.toThrow(
-			'Episode 2 could not be shared'
+			'only sample and outreach listeners can be shared'
 		)
+		await expect(shareEpisode(form({ episodeId: '3' }))).rejects.toThrow('Unknown episode 3')
 		await expect(shareEpisode(form({ episodeId: 'x' }))).rejects.toThrow('Missing episode id')
 		await revokeShare(form({ shareId: 'a'.repeat(22) }))
 		await expect(revokeShare(form({ shareId: '../x' }))).rejects.toThrow('Missing share id')
 		expect(state.writes).toEqual([
 			'createEpisodeShare:1',
 			'createEpisodeShare:2',
+			'createEpisodeShare:3',
 			`revokeEpisodeShare:${'a'.repeat(22)}`,
 		])
 	})

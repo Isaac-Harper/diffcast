@@ -7,7 +7,7 @@ import { CopyButton } from '@/app/components/copy-button'
 import { FormStatus } from '@/app/components/form-status'
 import { SubmitButton } from '@/app/components/submit-button'
 import { customerDashboardUrl } from '@/lib/billing/stripe'
-import { shareUrl } from '@/lib/episode-share'
+import { canShareEpisodesOf, shareUrl } from '@/lib/episode-share'
 import { formatInstant } from '@/lib/format'
 import { cancelScheduled, PLAN_LABELS, planOf } from '@/lib/served'
 import { wholeId } from '@/lib/forms'
@@ -54,6 +54,7 @@ export default async function ListenerPage({
 		headers(),
 	])
 	const origin = requestOrigin(headerList)
+	const shareable = canShareEpisodesOf(listener)
 
 	return (
 		<div className="max-w-3xl space-y-8">
@@ -184,10 +185,12 @@ export default async function ListenerPage({
 													/>
 												</div>
 											) : (
-												<form action={shareEpisode} className="flex justify-end">
-													<input type="hidden" name="episodeId" value={episode.episode_id} />
-													<SubmitButton>Share link</SubmitButton>
-												</form>
+												shareable && (
+													<form action={shareEpisode} className="flex justify-end">
+														<input type="hidden" name="episodeId" value={episode.episode_id} />
+														<SubmitButton>Share link</SubmitButton>
+													</form>
+												)
 											)}
 										</td>
 									</tr>

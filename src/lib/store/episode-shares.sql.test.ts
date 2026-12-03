@@ -31,11 +31,26 @@ const SEGMENTS = [
 	},
 ]
 
-async function newEpisode(email: string, date = '2026-11-30'): Promise<number> {
+interface ListenerBilling {
+	comped: boolean
+	customer: string | null
+	subscription: string | null
+	status: string | null
+}
+
+const SAMPLE: ListenerBilling = { comped: true, customer: null, subscription: null, status: null }
+
+async function newEpisode(
+	email: string,
+	date = '2026-11-30',
+	billing: ListenerBilling = SAMPLE
+): Promise<number> {
 	const [listener] = await db.query(
-		`INSERT INTO listeners (name, email, timezone, comped) VALUES ('Ana Private', $1, 'UTC', true)
+		`INSERT INTO listeners (name, email, timezone, comped, stripe_customer_id, stripe_subscription_id,
+			subscription_status)
+		VALUES ('Ana Private', $1, 'UTC', $2, $3, $4, $5)
 		RETURNING id`,
-		[email]
+		[email, billing.comped, billing.customer, billing.subscription, billing.status]
 	)
 	const [episode] = await db.query(
 		`INSERT INTO episodes (listener_id, published_on, title, summary, story_count, segments, turns,
@@ -47,20 +62,24 @@ async function newEpisode(email: string, date = '2026-11-30'): Promise<number> {
 	return episode?.['id'] as number
 }
 
+async function share(episodeId: number): Promise<string> {
+	const outcome = await createEpisodeShare(episodeId, newShareId())
+	if (outcome.status !== 'shared') throw new Error(`Episode ${episodeId}: ${outcome.status}`)
+	return outcome.shareId
+}
+
 describe('episode shares', () => {
 	it('creates one live share per episode and returns it again instead of a second', async () => {
 		const episodeId = await newEpisode('one@example.com')
-		const first = await createEpisodeShare(episodeId, newShareId())
+		const first = await share(episodeId)
 		expect(first).toMatch(/^[A-Za-z0-9_-]{22}$/)
-		expect(await createEpisodeShare(episodeId, newShareId())).toBe(first)
+		expect(await share(episodeId)).toBe(first)
 		const rows = await db.query(`SELECT id FROM episode_shares WHERE episode_id = $1`, [episodeId])
 		expect(rows).toEqual([{ id: first }])
 	})
 
 	it('finds a live share with public fields only and its audio separately', async () => {
-		const episodeId = await newEpisode('two@example.com')
-		const shareId = await createEpisodeShare(episodeId, newShareId())
-		if (!shareId) throw new Error('fixture')
+		const shareId = await share(await newEpisode('two@example.com'))
 		const shared = await findSharedEpisode(shareId)
 		expect(shared).toEqual({
 			title: 'Monday',
@@ -92,23 +111,21 @@ describe('episode shares', () => {
 
 	it('misses revoked and unknown shares, and makes a new id after a revoke', async () => {
 		const episodeId = await newEpisode('three@example.com')
-		const shareId = await createEpisodeShare(episodeId, newShareId())
-		if (!shareId) throw new Error('fixture')
+		const shareId = await share(episodeId)
 		await revokeEpisodeShare(shareId)
 		expect(await findSharedEpisode(shareId)).toBeNull()
 		expect(await sharedEpisodeAudio(shareId)).toBeNull()
 		expect(await findSharedEpisode(newShareId())).toBeNull()
 		expect(await sharedEpisodeAudio(newShareId())).toBeNull()
 
-		const again = await createEpisodeShare(episodeId, newShareId())
-		expect(again).not.toBeNull()
+		const again = await share(episodeId)
 		expect(again).not.toBe(shareId)
-		expect(await findSharedEpisode(again ?? '')).not.toBeNull()
+		expect(await findSharedEpisode(again)).not.toBeNull()
 		expect(await findSharedEpisode(shareId)).toBeNull()
 	})
 
 	it('shares nothing for an unknown episode and refuses a malformed id', async () => {
-		expect(await createEpisodeShare(999_999, newShareId())).toBeNull()
+		expect(await createEpisodeShare(999_999, newShareId())).toEqual({ status: 'unknown_episode' })
 		const episodeId = await newEpisode('four@example.com')
 		await expect(createEpisodeShare(episodeId, 'not-a-share-id')).rejects.toThrow()
 	})
@@ -124,11 +141,62 @@ describe('episode shares', () => {
 			RETURNING id`,
 			[listenerId, AUDIO]
 		)
-		const shareId = await createEpisodeShare(older, newShareId())
+		const shareId = await share(older)
 		expect(await listListenerEpisodeShares(listenerId, 10)).toEqual([
 			{ episode_id: newer?.['id'], published_on: '2026-11-29', title: 'Tuesday', share_id: null },
 			{ episode_id: older, published_on: '2026-11-28', title: 'Monday', share_id: shareId },
 		])
 		expect(await listListenerEpisodeShares(listenerId, 1)).toHaveLength(1)
+	})
+
+	it('refuses episodes of paying listeners and of comped listeners with any Stripe history', async () => {
+		const refused: [string, ListenerBilling][] = [
+			[
+				'paying@example.com',
+				{ comped: false, customer: 'cus_p', subscription: 'sub_p', status: 'active' },
+			],
+			[
+				'ended@example.com',
+				{ comped: false, customer: 'cus_e', subscription: 'sub_e', status: 'canceled' },
+			],
+			['never@example.com', { comped: false, customer: null, subscription: null, status: null }],
+			[
+				'was-paid@example.com',
+				{ comped: true, customer: 'cus_w', subscription: null, status: null },
+			],
+			[
+				'old-sub@example.com',
+				{ comped: true, customer: null, subscription: 'sub_o', status: null },
+			],
+			[
+				'status@example.com',
+				{ comped: true, customer: null, subscription: null, status: 'canceled' },
+			],
+		]
+		for (const [email, billing] of refused) {
+			const episodeId = await newEpisode(email, '2026-11-30', billing)
+			expect(await createEpisodeShare(episodeId, newShareId()), email).toEqual({
+				status: 'not_shareable',
+			})
+			expect(
+				await db.query(`SELECT id FROM episode_shares WHERE episode_id = $1`, [episodeId])
+			).toEqual([])
+		}
+	})
+
+	it('keeps a share made before the rule working and does not hand it out again', async () => {
+		const episodeId = await newEpisode('legacy@example.com', '2026-11-30', {
+			comped: false,
+			customer: 'cus_l',
+			subscription: 'sub_l',
+			status: 'active',
+		})
+		const legacy = newShareId()
+		await db.query(`INSERT INTO episode_shares (id, episode_id) VALUES ($1, $2)`, [
+			legacy,
+			episodeId,
+		])
+		expect(await createEpisodeShare(episodeId, newShareId())).toEqual({ status: 'not_shareable' })
+		expect(await findSharedEpisode(legacy)).not.toBeNull()
 	})
 })

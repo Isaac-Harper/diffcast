@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Segment } from '@shared/contract'
-import { isShareId, newShareId, sharedNotes, shareStartPath } from './episode-share'
+import {
+	canShareEpisodesOf,
+	isShareId,
+	newShareId,
+	sharedNotes,
+	shareStartPath,
+} from './episode-share'
 import { parseSignupRef } from './signup'
 
 describe('share ids', () => {
@@ -14,6 +20,26 @@ describe('share ids', () => {
 		}
 		for (const bad of ['', 'short', 'a'.repeat(21), 'a'.repeat(23), `${'a'.repeat(21)}=`, '../x']) {
 			expect(isShareId(bad), bad).toBe(false)
+		}
+	})
+})
+
+describe('share rule', () => {
+	it('allows only comped listeners with no Stripe customer, subscription or status', () => {
+		const sample = {
+			comped: true,
+			stripe_customer_id: null,
+			stripe_subscription_id: null,
+			subscription_status: null,
+		}
+		expect(canShareEpisodesOf(sample)).toBe(true)
+		for (const listener of [
+			{ ...sample, comped: false },
+			{ ...sample, stripe_customer_id: 'cus_a' },
+			{ ...sample, stripe_subscription_id: 'sub_a' },
+			{ ...sample, subscription_status: 'canceled' },
+		]) {
+			expect(canShareEpisodesOf(listener), JSON.stringify(listener)).toBe(false)
 		}
 	})
 })

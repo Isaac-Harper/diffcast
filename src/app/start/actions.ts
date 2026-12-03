@@ -55,6 +55,7 @@ export async function startCheckout(_previous: StartResult, form: FormData): Pro
 		returning_customer: isReturning,
 	})
 	const origin = requestOrigin(await headers())
+	const cancelRef = input.signupRef === null ? '' : `&ref=${input.signupRef}`
 	const session = await stripe().checkout.sessions.create({
 		mode: 'subscription',
 		line_items: [{ price: priceId(), quantity: 1 }],
@@ -70,7 +71,7 @@ export async function startCheckout(_previous: StartResult, form: FormData): Pro
 		custom_text: { submit: { message: 'Cancel any time. Full refund within 7 days.' } },
 		integration_identifier: INTEGRATION_IDENTIFIER,
 		success_url: `${origin}/welcome?session_id={CHECKOUT_SESSION_ID}`,
-		cancel_url: `${origin}/start?canceled=1`,
+		cancel_url: `${origin}/start?canceled=1${cancelRef}`,
 	})
 	await attachCheckoutSession(signupId, session.id)
 	await recordEvent('checkout_start')

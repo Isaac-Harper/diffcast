@@ -117,8 +117,12 @@ export async function shareEpisode(form: FormData): Promise<void> {
 	await requireSession()
 	const id = wholeId(form.get('episodeId'))
 	if (id === null) throw new Error('Missing episode id')
-	if ((await createEpisodeShare(id, newShareId())) === null) {
-		throw new Error(`Episode ${id} could not be shared`)
+	const outcome = await createEpisodeShare(id, newShareId())
+	if (outcome.status === 'unknown_episode') throw new Error(`Unknown episode ${id}`)
+	if (outcome.status === 'not_shareable') {
+		throw new Error(
+			`Episode ${id} belongs to a listener who is not comped or has had a Stripe subscription; only sample and outreach listeners can be shared`
+		)
 	}
 	refresh()
 }
